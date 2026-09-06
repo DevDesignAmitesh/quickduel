@@ -99,7 +99,7 @@ export const PopupScreen = ({
               onClick={() => handleAuthState("login-action")}
             />
             <GrayButton
-              label={loading ? "PROCESSING...." : "CONTINUE WITH DEMO ACCOUNT"}
+              label={loading ? "PROCESSING...." : "DEMO ACCOUNT"}
               onClick={handleDemoAuth}
             />
           </div>
