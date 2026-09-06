@@ -38,12 +38,17 @@ export const PopupScreen = ({
     }));
   };
 
-  const handleAuth = async () => {
+  const DEMO_CREDENTIALS: RegisterSchemaInput = {
+    email: "test@gmail.com",
+    password: "test@123",
+  };
+
+  const handleAuth = async (credentials: RegisterSchemaInput = formdata) => {
     if (loading) return;
-    
+
     setLoading(true);
     try {
-      await httpApis.register(formdata, (token, username, userId) => {
+      await httpApis.register(credentials, (token, username, userId) => {
         localStorage.setItem("token", token);
         localStorage.setItem("username", username);
         localStorage.setItem("userId", userId);
@@ -54,6 +59,8 @@ export const PopupScreen = ({
       setLoading(false)
     }
   };
+
+  const handleDemoAuth = () => handleAuth(DEMO_CREDENTIALS);
 
   return (
     <div
@@ -90,6 +97,10 @@ export const PopupScreen = ({
             <GrayButton
               label="ALREADY HAVE AN ACCOUNT"
               onClick={() => handleAuthState("login-action")}
+            />
+            <GrayButton
+              label={loading ? "PROCESSING...." : "CONTINUE WITH DEMO ACCOUNT"}
+              onClick={handleDemoAuth}
             />
           </div>
         </div>
@@ -164,7 +175,7 @@ export const PopupScreen = ({
 
           <GrayButton
             label={loading ? "Processing...." : "Submit"}
-            onClick={handleAuth}
+            onClick={() => handleAuth()}
           />
         </div>
       )}
