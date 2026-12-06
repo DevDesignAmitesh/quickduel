@@ -1,22 +1,4 @@
-import { httpApis } from "@/managers/http";
-import { useEffect, useState } from "react";
-
-export const TotalUsers = () => {
-  const [totalUsers, setTotalUsers] = useState<string[]>([])
-  
-  async function getTotalUsers() {
-    const res = await httpApis.getUsersCount();
-    if (!res) return;
-
-    console.log("res from total users ", res)
-    
-    setTotalUsers(res?.toString()?.split(""));
-  }
-  
-  useEffect(() => {
-    getTotalUsers()
-  }, [])
-  
+export const TotalUsers = ({ count }: { count: number }) => {
   return (
     <section className="w-full py-20 md:py-32 bg-neutral-950 flex flex-col items-center gap-12 px-6">
       {/* Heading */}
@@ -31,7 +13,7 @@ export const TotalUsers = () => {
 
       {/* Digits */}
       <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-        {totalUsers.map((val, index) => (
+        {String(count).split("").map((val, index) => (
           <div
             key={index}
             className="bg-[#3A3A3A] 

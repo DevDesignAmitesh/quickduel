@@ -41,4 +41,5 @@ const SurprisePage = () => {
   );
 };
 
-export default SurprisePage
+export default SurprisePage;
+

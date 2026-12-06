@@ -1,49 +1,20 @@
 "use client";
 
-import { httpApis } from "@/managers/http";
+import type { User } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FaArrowLeft, FaSearch } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
-type User = {
-  id: number;
-  userName: string;
-};
-
-const SearchFriendsPage = () => {
+const SearchFriendsPage = ({ results: users }: { results: User[] }) => {
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [results, setResults] = useState<User[]>([]);
-
   const router = useRouter();
 
-  
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(query);
-    }, 500);
-    
-    return () => clearTimeout(timer);
-  }, [query]);
-  
-  useEffect(() => {
-    const token = localStorage.getItem("token")!;
-
-    if (!debouncedQuery.trim()) {
-      setResults([]);
-      return;
-    }
-
-    (async () => {
-      const data = await httpApis.findFriends(token, debouncedQuery);
-
-      if (!data) return;
-
-      setResults(data);
-    })();
-  }, [debouncedQuery]);
+  const trimmed = query.trim().toLowerCase();
+  const results = trimmed
+    ? users.filter((u) => u.username.toLowerCase().includes(trimmed))
+    : [];
 
   const getInitial = (name: string) => name.charAt(0).toUpperCase();
 
@@ -106,22 +77,22 @@ const SearchFriendsPage = () => {
         <div className="flex flex-col gap-4">
           {results.map((user) => (
             <Link
-              href={`/profile/${user.userName}`}
+              href={`/profile/${user.username}`}
               key={user.id}
-                className="flex items-center gap-4 rounded-xl p-2 font-nuni transition hover:bg-neutral-800"
+              className="flex items-center gap-4 rounded-xl p-2 font-nuni transition hover:bg-neutral-800"
             >
               {/* avatar */}
               <div className="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center text-white text-sm">
-                {getInitial(user.userName)}
+                {getInitial(user.username)}
               </div>
 
               {/* name */}
-              <p className="text-neutral-200 text-sm">{user.userName}</p>
+              <p className="text-neutral-200 text-sm">{user.username}</p>
             </Link>
           ))}
 
           {/* empty state */}
-          {debouncedQuery && results.length === 0 && (
+          {trimmed && results.length === 0 && (
             <p className="text-neutral-500 text-sm text-center mt-10">
               No users found
             </p>

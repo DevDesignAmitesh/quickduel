@@ -9,7 +9,7 @@ import { TotalUsers } from "@/components/totalusers";
 import { popupType } from "@/lib/types";
 import { useState } from "react";
 
-const LandingPage = () => {
+const LandingPage = ({ totalUsers }: { totalUsers: number }) => {
   const [popup, setPopup] = useState<popupType | null>(null);
 
   const handlePopup = (val: popupType | null) => {
@@ -47,7 +47,7 @@ const LandingPage = () => {
           content="Each mode targets a different skill set- Math, Memory, Puzzle and Classical."
         />
 
-        <TotalUsers />
+        <TotalUsers count={totalUsers} />
 
         <Footer onClick={(val) => handlePopup(val)} />
       </div>
@@ -63,4 +63,4 @@ const LandingPage = () => {
   );
 };
 
-export default LandingPage
+export default LandingPage;

@@ -34,7 +34,7 @@ export const Footer = ({ onClick }: FooterProps) => {
               className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl 
               font-bebas font-bold text-neutral-900 leading-tight text-center sm:text-left"
             >
-              LET'S SEE WHAT YOUR BRAIN CAN DO
+              LET&apos;S SEE WHAT YOUR BRAIN CAN DO
             </h2>
 
             <Image

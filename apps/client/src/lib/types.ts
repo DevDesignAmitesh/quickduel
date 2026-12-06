@@ -25,15 +25,63 @@ export type RatingCompProps = {
   val: string;
 };
 
-export type LivePlayers = {
-  id: string;
-  name: string;
-};
-
 export type Games = {
   id: number;
   title: string;
   subtitle: string;
   bgColor: string;
   image: string;
+};
+
+export type User = {
+  id: string;
+  username: string;
+};
+
+export type CurrentUser = {
+  username: string;
+  rating: number;
+};
+
+export type FriendRequestStatus = "ACCEPTED" | "PENDING" | "IGNORED";
+
+export type Friend = {
+  otherName: string;
+  otherId: string;
+  status: FriendRequestStatus;
+  canAccept: boolean;
+};
+
+export type RecentGame = {
+  id: string;
+  name: string;
+  oppCorrectAnswer: number;
+  meCorrectAnswer: number;
+};
+
+export type Profile = {
+  username: string;
+  email: string;
+  friendCount: number;
+  status?: FriendRequestStatus;
+  games: RecentGame[];
+};
+
+export type BodmasQuestion = {
+  id: string;
+  operation: "ADD" | "SUB" | "MUL" | "DIV";
+  operand1: number;
+  operand2: number;
+};
+
+export type GamePlayer = {
+  username: string;
+  rating: number;
+  score: number;
+};
+
+export type PlayerResult = {
+  name: string;
+  correct: number;
+  wrong: number;
 };

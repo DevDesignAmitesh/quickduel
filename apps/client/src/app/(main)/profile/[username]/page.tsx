@@ -1,3 +1,4 @@
+import { getMockProfile, mockCurrentUser } from "@/lib/mock";
 import ProfilePage from "@/pages-x/profilepage";
 
 export default async function profile({
@@ -7,6 +8,10 @@ export default async function profile({
 }) {
   const username = (await params).username;
 
-  return <ProfilePage username={username} />;
+  return (
+    <ProfilePage
+      profile={getMockProfile(username)}
+      isMe={username === mockCurrentUser.username}
+    />
+  );
 }
-

@@ -2,36 +2,17 @@
 
 import { MdOutlineKeyboardArrowDown } from "react-icons/md";
 import { FiUser, FiSettings, FiLogOut } from "react-icons/fi";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { httpApis } from "@/managers/http";
-import { useWsContext } from "@/managers/ws";
 
-export const ProfilePopup = () => {
+export const ProfilePopup = ({
+  username: userName,
+  rating,
+}: {
+  username: string;
+  rating: number;
+}) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [userName, setUserName] = useState<string>("");
-
-  
-  const getData = async () => {
-    const token = localStorage.getItem("token");
-    const username = localStorage.getItem("username");
-    const data = await httpApis.getProfile(token!, username!);
-
-    if (!data) return;
-
-    setUserName(data.user.userName);
-  };
-
-  useEffect(() => {
-    getData();
-  }, []);
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("username");
-    window.location.replace("/")
-  };
 
   return (
     <div className="relative font-nuni">
@@ -53,7 +34,7 @@ export const ProfilePopup = () => {
           <p className="text-neutral-50 font-semibold font-nuni tracking-wide leading-tight text-sm">
             {userName}
           </p>
-          <p className="text-neutral-100 font-bold text-sm">896</p>
+          <p className="text-neutral-100 font-bold text-sm">{rating}</p>
         </div>
 
         <MdOutlineKeyboardArrowDown
@@ -93,15 +74,15 @@ export const ProfilePopup = () => {
           </Link>
 
           {/* Logout Option */}
-          <div
-            onClick={logout}
+          <Link
+            href="/"
             className="flex items-center gap-3 px-4 py-3 hover:bg-red-600/20 cursor-pointer transition-all duration-150 mx-2 rounded-lg group"
           >
             <FiLogOut className="text-neutral-300 text-lg group-hover:text-red-400 transition-colors duration-150" />
             <span className="text-white font-medium text-sm group-hover:text-red-400 transition-colors duration-150">
               Logout
             </span>
-          </div>
+          </Link>
         </div>
       </div>
     </div>

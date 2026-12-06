@@ -1,10 +1,6 @@
-import { ProtectedRoute } from "@/managers/protectedRoute";
+import { mockTotalUsers } from "@/lib/mock";
 import LandingPage from "@/pages-x/landingpage";
 
 export default function Home() {
-  return (
-    <ProtectedRoute>
-      <LandingPage />
-    </ProtectedRoute>
-  );
+  return <LandingPage totalUsers={mockTotalUsers} />;
 }

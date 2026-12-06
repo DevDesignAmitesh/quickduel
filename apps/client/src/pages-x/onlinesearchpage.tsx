@@ -2,42 +2,10 @@
 
 import { GrayButton } from "@/components/buttons";
 import { Logo } from "@/components/logo";
-import { httpApis } from "@/managers/http";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 
-const OnlineSearchPage = ({ gameId }: { gameId: string }) => {
+const OnlineSearchPage = () => {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-
-  const cancelSearch = useCallback(async () => {
-    if (loading) return;
-
-    setLoading(true);
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    const res = await httpApis.deleteGame(gameId, token);
-
-    if (!res) {
-      setLoading(false);
-      return;
-    }
-
-    toast.info("Users not found, game cancelled");
-    router.back();
-  }, [gameId, loading, router]);
-
-  useEffect(() => {
-    const timeout = setTimeout(cancelSearch, 30 * 1000);
-
-    return () => clearTimeout(timeout);
-  }, [cancelSearch]);
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center gap-10 bg-neutral-900 px-4 py-10 sm:gap-16">
@@ -69,8 +37,8 @@ const OnlineSearchPage = ({ gameId }: { gameId: string }) => {
         <Logo type="header" />
       </div>
       <GrayButton
-        onClick={cancelSearch}
-        label={loading ? "Cancelling..." : "Cancel search"}
+        onClick={() => router.back()}
+        label="Cancel search"
       />
     </div>
   );

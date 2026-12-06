@@ -1,5 +1,5 @@
 import { FaHome, FaUser } from "react-icons/fa";
-import { Games, LivePlayers, RatingCompProps, SideBarProps } from "./types";
+import { Games, RatingCompProps, SideBarProps } from "./types";
 import { IoMdSettings } from "react-icons/io";
 
 export const sidebarData: Array<SideBarProps> = [

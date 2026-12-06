@@ -1,102 +1,29 @@
 "use client";
 
-import { httpApis } from "@/managers/http";
-import { useWsContext } from "@/managers/ws";
+import type { FriendRequestStatus, Profile } from "@/lib/types";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
 import { BsThreeDotsVertical } from "react-icons/bs";
 import { FaArrowLeft } from "react-icons/fa";
 import { MdPersonAddAlt1 } from "react-icons/md";
 
-type Game = {
-  id: string;
-  name: string | undefined;
-  oppCorrectAnswer: number | undefined;
-  meCorrectAnswer: number | undefined;
+const buttonLabel = (isMe: boolean, status?: FriendRequestStatus) => {
+  if (status === "ACCEPTED") return "ALREADY FRIENDS";
+  if (status === "IGNORED" || status === "PENDING" || !isMe)
+    return "SEND FRIEND REQUEST";
+  return "ADD MORE FRIENDS";
 };
 
-const ProfilePage = ({ username }: { username: string | null }) => {
-  const router = useRouter();
-  const [userName, setUserName] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
-  const [userId, setUserId] = useState<string>("");
-  const [friendCount, setFriendCount] = useState<number>(0);
-  const [games, setGames] = useState<Game[]>([]);
-  const [myusername, setMyUsername] = useState<string>("");
-  const [status, setStatus] = useState<
-    "PENDING" | "ACCEPTED" | "IGNORED" | undefined
-  >(undefined);
-  const [token, setToken] = useState<string | null>(null);
-
-  const { ws } = useWsContext();
-
-  useEffect(() => {
-    const t = localStorage.getItem("token");
-    if (t) setToken(t);
-
-    const u = localStorage.getItem("username");
-    if (u) setMyUsername(u);
-  }, []);
-
-  const getData = async (token: string, username: string) => {
-    const data = await httpApis.getProfile(token, username);
-
-    if (!data) {
-      router.push("/404");
-      return;
-    }
-
-    setUserName(data.user.userName);
-    setUserId(data.user.id);
-    setEmail(data.user.email);
-    setFriendCount(data.user.count);
-    setStatus(data.status);
-    setGames(data.games);
-  };
-
-  useEffect(() => {
-    if (!username) return;
-    if (!token) return;
-    getData(token, username);
-  }, [username, token]);
-
-  const sendToSettingPage = useCallback(() => {
-    console.log("myusername ", myusername);
-    console.log("username ", username);
-
-    router.push("/settings");
-  }, [myusername, router, username]);
-
-  const sendFriendReq = async (
-    token: string | null,
-    username: string | null,
-  ) => {
-    if (!token) return;
-    if (!username) return;
-    if (myusername === username) return;
-    if (status === "ACCEPTED" || status === "PENDING") return;
-
-    const prevStatus = status;
-    setStatus("PENDING");
-
-    const res = await httpApis.sendFriendReq({ to: userId }, token, () =>
-      getData(token, username),
-    );
-
-    if (!res) {
-      setStatus(prevStatus);
-      return;
-    }
-
-    ws?.send(
-      JSON.stringify({
-        type: "FRIEND_REQUEST_SEND",
-        payload: { to: userId },
-      }),
-    );
-  };
+const ProfilePage = ({
+  profile,
+  isMe,
+  onSendRequest,
+}: {
+  profile: Profile;
+  isMe: boolean;
+  onSendRequest?: () => void;
+}) => {
+  const { username: userName, email, friendCount, status, games } = profile;
 
   return (
     <div className="h-full w-full px-4 py-4 sm:px-6 lg:px-10">
@@ -181,7 +108,7 @@ const ProfilePage = ({ username }: { username: string | null }) => {
             </div>
 
             <div className="absolute bottom-[-22%] left-4 z-20 flex h-16 w-16 items-center justify-center rounded-full border-4 border-neutral-800 bg-purple-700 font-nuni text-2xl font-semibold text-neutral-50 sm:left-5 sm:h-20 sm:w-20 sm:text-3xl">
-              A
+              {userName.charAt(0).toUpperCase()}
             </div>
           </div>
 
@@ -216,22 +143,21 @@ const ProfilePage = ({ username }: { username: string | null }) => {
                 </span>
 
                 {/* Label */}
-                <span
-                  onClick={
-                    myusername !== username
-                      ? () => sendFriendReq(token, username)
-                      : sendToSettingPage
-                  }
-                  className="flex-1 text-center font-bold text-[#A9F99E]"
-                >
-                  {status && status === "ACCEPTED"
-                    ? "ALREADY FRIENDS"
-                    : status === "IGNORED" ||
-                        status === "PENDING" ||
-                        myusername !== username
-                      ? "SEND FRIEND REQUEST"
-                      : "ADD MORE FRIENDS"}
-                </span>
+                {isMe ? (
+                  <Link
+                    href="/settings"
+                    className="flex-1 text-center font-bold text-[#A9F99E]"
+                  >
+                    {buttonLabel(isMe, status)}
+                  </Link>
+                ) : (
+                  <span
+                    onClick={onSendRequest}
+                    className="flex-1 text-center font-bold text-[#A9F99E]"
+                  >
+                    {buttonLabel(isMe, status)}
+                  </span>
+                )}
               </button>
 
               {/* Band */}

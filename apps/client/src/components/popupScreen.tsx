@@ -1,14 +1,11 @@
 import Image from "next/image";
-import { GrayButton, GreenButton, GreenIconButton } from "./buttons";
+import { GrayButton, GreenButton } from "./buttons";
 import { MdOutlineMail } from "react-icons/md";
 import { GreenInput } from "./inputs";
 import { FaLock } from "react-icons/fa";
 import { popupType } from "@/lib/types";
-import { httpApis } from "@/managers/http";
 import { useState } from "react";
-import { RegisterSchemaInput } from "@repo/types/types";
 import { useRouter } from "next/navigation";
-import { useWsContext } from "@/managers/ws";
 
 interface PopupScreenProps {
   type: popupType;
@@ -23,44 +20,16 @@ export const PopupScreen = ({
 }: PopupScreenProps) => {
   const router = useRouter();
 
-  const [formdata, setFormdata] = useState<RegisterSchemaInput>({
-    email: "",
-    password: "",
-  });
-  const [loading, setLoading] = useState<boolean>(false);
+  const [formdata, setFormdata] = useState({ email: "", password: "" });
 
-  const { setToken } = useWsContext();
-
-  const handleChange = (val: string, index: keyof RegisterSchemaInput) => {
+  const handleChange = (val: string, index: keyof typeof formdata) => {
     setFormdata((prev) => ({
       ...prev,
       [index]: val,
     }));
   };
 
-  const DEMO_CREDENTIALS: RegisterSchemaInput = {
-    email: "test@gmail.com",
-    password: "test@123",
-  };
-
-  const handleAuth = async (credentials: RegisterSchemaInput = formdata) => {
-    if (loading) return;
-
-    setLoading(true);
-    try {
-      await httpApis.register(credentials, (token, username, userId) => {
-        localStorage.setItem("token", token);
-        localStorage.setItem("username", username);
-        localStorage.setItem("userId", userId);
-        setToken(token);
-        router.push("/home");
-      });
-    } finally {
-      setLoading(false)
-    }
-  };
-
-  const handleDemoAuth = () => handleAuth(DEMO_CREDENTIALS);
+  const goHome = () => router.push("/home");
 
   return (
     <div
@@ -99,8 +68,8 @@ export const PopupScreen = ({
               onClick={() => handleAuthState("login-action")}
             />
             <GrayButton
-              label={loading ? "PROCESSING...." : "DEMO ACCOUNT"}
-              onClick={handleDemoAuth}
+              label="DEMO ACCOUNT"
+              onClick={goHome}
             />
           </div>
         </div>
@@ -174,8 +143,8 @@ export const PopupScreen = ({
           </div>
 
           <GrayButton
-            label={loading ? "Processing...." : "Submit"}
-            onClick={() => handleAuth()}
+            label="Submit"
+            onClick={goHome}
           />
         </div>
       )}

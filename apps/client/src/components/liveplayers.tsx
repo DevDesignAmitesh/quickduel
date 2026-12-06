@@ -1,15 +1,12 @@
-"use client";
+import type { User } from "@/lib/types";
 
-import { useWsContext } from "@/managers/ws";
-
-export const LivePlayers = () => {
-  const { liveUsers } = useWsContext();
+export const LivePlayers = ({ players }: { players: User[] }) => {
 
   return (
     <div className="w-full py-3">
       <div className="custom-scrollbar-x h-full w-full overflow-x-auto overflow-y-hidden pb-2">
         <div className="flex min-w-max items-center justify-start gap-4 sm:gap-6">
-          {liveUsers.map((player) => (
+          {players.map((player) => (
             <div
               key={player.id}
               className="relative flex shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5"

@@ -1,11 +1,14 @@
+import { mockGameMe, mockGameOpponent, mockQuestion } from "@/lib/mock";
 import GamePage from "@/pages-x/gamepage";
 
-export default async function profile({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const id = (await params).id;
-
-  return <GamePage gameId={id} />;
+export default function game() {
+  return (
+    <GamePage
+      question={mockQuestion}
+      me={mockGameMe}
+      opponent={mockGameOpponent}
+      secondsLeft={42}
+      isTimeUp={false}
+    />
+  );
 }
