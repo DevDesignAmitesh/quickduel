@@ -18,8 +18,6 @@ apps/client/              Next.js app
   src/components/         UI components (props only)
   src/lib/mock.ts         mock data
   src/lib/types.ts        prop types
-packages/eslint-config/   shared lint config
-packages/typescript-config/ shared TS config
 ```
 
 ## Running Locally
