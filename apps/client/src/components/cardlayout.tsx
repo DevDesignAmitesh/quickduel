@@ -1,6 +1,5 @@
 import { CardLayoutProps } from "@/lib/types";
-import { RatingComp } from "./ratingcomp";
-import { ratingsData } from "@/lib/data";
+import { RatingsGrid } from "./ratingsgrid";
 import { ChallengComp } from "./challengedata";
 import { DownloadComp } from "./download";
 
@@ -18,13 +17,7 @@ export const CardLayout = ({ label, icon, type }: CardLayoutProps) => {
         {icon}
       </div>
 
-      {type === "rating" && (
-        <div className="grid h-full w-full grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2">
-          {ratingsData.map((item) => (
-            <RatingComp {...item} key={item.src} />
-          ))}
-        </div>
-      )}
+      {type === "rating" && <RatingsGrid />}
 
       {type === "challenge" && <ChallengComp />}
 

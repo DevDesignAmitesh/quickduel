@@ -5,12 +5,18 @@ import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { PopupScreen } from "@/components/popupScreen";
 import { Showcase } from "@/components/showcase";
-import { TotalUsers } from "@/components/totalusers";
 import { popupType } from "@/lib/types";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/providers/auth-provider";
 
-const LandingPage = ({ totalUsers }: { totalUsers: number }) => {
+const LandingPage = () => {
   const [popup, setPopup] = useState<popupType | null>(null);
+  const { status } = useAuth();
+  const router = useRouter();
+
+  // Signed-in users skip the auth popup.
+  const handlePlay = () => (status === "authenticated" ? router.push("/home") : setPopup("play"));
 
   const handlePopup = (val: popupType | null) => {
     setPopup(val);
@@ -19,7 +25,7 @@ const LandingPage = ({ totalUsers }: { totalUsers: number }) => {
   return (
     <>
       <div className="w-full min-h-screen bg-neutral-900">
-        <Header onClick={() => handlePopup("play")} />
+        <Header onClick={handlePlay} />
         <Hero onClick={() => handlePopup("download")} />
 
         <Showcase
@@ -47,9 +53,7 @@ const LandingPage = ({ totalUsers }: { totalUsers: number }) => {
           content="Each mode targets a different skill set- Math, Memory, Puzzle and Classical."
         />
 
-        <TotalUsers count={totalUsers} />
-
-        <Footer onClick={(val) => handlePopup(val)} />
+        <Footer onClick={(val) => (val === "play" ? handlePlay() : handlePopup(val))} />
       </div>
 
       {popup && (

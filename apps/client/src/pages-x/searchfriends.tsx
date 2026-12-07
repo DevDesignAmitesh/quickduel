@@ -1,20 +1,47 @@
 "use client";
 
-import type { User } from "@/lib/types";
+import { friendsApi } from "@/lib/api/endpoints";
+import type { SearchUser } from "@/lib/api/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaArrowLeft, FaSearch } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 
-const SearchFriendsPage = ({ results: users }: { results: User[] }) => {
+const SEARCH_DELAY_MS = 300;
+
+const SearchFriendsPage = () => {
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchUser[]>([]);
+  const [searched, setSearched] = useState(""); // query the results belong to
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const trimmed = query.trim().toLowerCase();
-  const results = trimmed
-    ? users.filter((u) => u.username.toLowerCase().includes(trimmed))
-    : [];
+  const trimmed = query.trim().slice(0, 32);
+
+  // Debounced: one request after the user stops typing.
+  useEffect(() => {
+    if (!trimmed) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      friendsApi
+        .search(trimmed)
+        .then((users) => {
+          if (!active) return;
+          setResults(users);
+          setSearched(trimmed);
+          setError(null);
+        })
+        .catch((e) => active && setError(e instanceof Error ? e.message : "Search failed"));
+    }, SEARCH_DELAY_MS);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [trimmed]);
+
+  const visible = trimmed ? results : [];
+  const loading = Boolean(trimmed) && searched !== trimmed && !error;
 
   const getInitial = (name: string) => name.charAt(0).toUpperCase();
 
@@ -61,7 +88,8 @@ const SearchFriendsPage = ({ results: users }: { results: User[] }) => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search friends..."
+              placeholder="Search players by username..."
+              autoFocus
               className="flex-1 bg-transparent outline-none text-white text-sm"
             />
 
@@ -75,7 +103,7 @@ const SearchFriendsPage = ({ results: users }: { results: User[] }) => {
 
         {/* RESULTS */}
         <div className="flex flex-col gap-4">
-          {results.map((user) => (
+          {visible.map((user) => (
             <Link
               href={`/profile/${user.username}`}
               key={user.id}
@@ -91,8 +119,10 @@ const SearchFriendsPage = ({ results: users }: { results: User[] }) => {
             </Link>
           ))}
 
-          {/* empty state */}
-          {trimmed && results.length === 0 && (
+          {/* states */}
+          {error && <p className="text-red-400 text-sm text-center mt-10">{error}</p>}
+          {loading && <p className="text-neutral-500 text-sm text-center mt-10">Searching...</p>}
+          {!loading && !error && trimmed && searched === trimmed && visible.length === 0 && (
             <p className="text-neutral-500 text-sm text-center mt-10">
               No users found
             </p>

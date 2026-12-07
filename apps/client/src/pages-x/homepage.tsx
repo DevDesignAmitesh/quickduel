@@ -1,18 +1,18 @@
+"use client";
+
 import { Games } from "@/components/games";
 import { LivePlayers } from "@/components/liveplayers";
-import type { Games as Game, User } from "@/lib/types";
+import { useApi } from "@/hooks/useApi";
+import { metaApi } from "@/lib/api/endpoints";
+import type { User } from "@/lib/types";
 
-const HomePage = ({
-  livePlayers,
-  games,
-}: {
-  livePlayers: User[];
-  games: Game[];
-}) => {
+const HomePage = ({ livePlayers }: { livePlayers: User[] }) => {
+  const { data: gameModes, error, loading, reload } = useApi(metaApi.gameModes, []);
+
   return (
     <div className="h-full px-4 py-4 sm:px-6 lg:px-8">
       <LivePlayers players={livePlayers} />
-      <Games games={games} />
+      <Games gameModes={gameModes ?? []} loading={loading} error={error?.message} onRetry={reload} />
     </div>
   );
 };

@@ -4,6 +4,8 @@ import { MdOutlineKeyboardArrowDown } from "react-icons/md";
 import { FiUser, FiSettings, FiLogOut } from "react-icons/fi";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/providers/auth-provider";
 
 export const ProfilePopup = ({
   username: userName,
@@ -13,6 +15,13 @@ export const ProfilePopup = ({
   rating: number;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.replace("/");
+  };
 
   return (
     <div className="relative font-nuni">
@@ -74,15 +83,16 @@ export const ProfilePopup = ({
           </Link>
 
           {/* Logout Option */}
-          <Link
-            href="/"
-            className="flex items-center gap-3 px-4 py-3 hover:bg-red-600/20 cursor-pointer transition-all duration-150 mx-2 rounded-lg group"
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-[calc(100%-1rem)] items-center gap-3 px-4 py-3 hover:bg-red-600/20 cursor-pointer transition-all duration-150 mx-2 rounded-lg group"
           >
             <FiLogOut className="text-neutral-300 text-lg group-hover:text-red-400 transition-colors duration-150" />
             <span className="text-white font-medium text-sm group-hover:text-red-400 transition-colors duration-150">
               Logout
             </span>
-          </Link>
+          </button>
         </div>
       </div>
     </div>

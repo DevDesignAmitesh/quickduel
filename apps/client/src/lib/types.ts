@@ -25,14 +25,6 @@ export type RatingCompProps = {
   val: string;
 };
 
-export type Games = {
-  id: number;
-  title: string;
-  subtitle: string;
-  bgColor: string;
-  image: string;
-};
-
 export type User = {
   id: string;
   username: string;
@@ -50,21 +42,6 @@ export type Friend = {
   otherId: string;
   status: FriendRequestStatus;
   canAccept: boolean;
-};
-
-export type RecentGame = {
-  id: string;
-  name: string;
-  oppCorrectAnswer: number;
-  meCorrectAnswer: number;
-};
-
-export type Profile = {
-  username: string;
-  email: string;
-  friendCount: number;
-  status?: FriendRequestStatus;
-  games: RecentGame[];
 };
 
 export type BodmasQuestion = {

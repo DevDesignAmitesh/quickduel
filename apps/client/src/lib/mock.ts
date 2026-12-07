@@ -4,7 +4,6 @@ import {
   Friend,
   GamePlayer,
   PlayerResult,
-  Profile,
   User,
 } from "./types";
 
@@ -12,8 +11,6 @@ export const mockCurrentUser: CurrentUser = {
   username: "rookie",
   rating: 896,
 };
-
-export const mockTotalUsers = 12480;
 
 export const mockLivePlayers: User[] = [
   { id: "1", username: "alice" },
@@ -29,20 +26,6 @@ export const mockFriends: Friend[] = [
   { otherId: "3", otherName: "charlie", status: "PENDING", canAccept: false },
   { otherId: "4", otherName: "dana", status: "IGNORED", canAccept: false },
 ];
-
-export const mockSearchUsers: User[] = mockLivePlayers;
-
-export const getMockProfile = (username: string): Profile => ({
-  username,
-  email: `${username}@example.com`,
-  friendCount: 3,
-  status: undefined,
-  games: [
-    { id: "g1", name: "alice", oppCorrectAnswer: 7, meCorrectAnswer: 9 },
-    { id: "g2", name: "bob", oppCorrectAnswer: 11, meCorrectAnswer: 8 },
-    { id: "g3", name: "charlie", oppCorrectAnswer: 5, meCorrectAnswer: 5 },
-  ],
-});
 
 export const mockQuestion: BodmasQuestion = {
   id: "q1",

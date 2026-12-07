@@ -3,7 +3,9 @@ import { FaArrowRight } from "react-icons/fa";
 
 interface ButtonProps {
   label?: string;
-  onClick: () => void;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  disabled?: boolean;
 }
 
 interface ButtonIconProps extends ButtonProps {
@@ -110,12 +112,14 @@ export const GrayIconButton = ({ label, onClick, icon }: ButtonIconProps) => {
   );
 };
 
-export const GrayButton = ({ label, onClick }: ButtonProps) => {
+export const GrayButton = ({ label, onClick, type = "button", disabled }: ButtonProps) => {
   return (
     <div className="relative inline-block w-full max-w-65">
       <button
+        type={type}
+        disabled={disabled}
         onClick={onClick}
-        className="relative z-10 w-full
+        className="relative z-10 w-full disabled:cursor-not-allowed disabled:opacity-60
         py-3 sm:py-4
         rounded-xl cursor-pointer
         bg-neutral-900 border border-neutral-600

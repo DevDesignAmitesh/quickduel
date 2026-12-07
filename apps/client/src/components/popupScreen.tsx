@@ -6,6 +6,10 @@ import { FaLock } from "react-icons/fa";
 import { popupType } from "@/lib/types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Validator } from "@repo/validators";
+import { useAuth } from "@/providers/auth-provider";
+
+const validator = Validator.getInstance();
 
 interface PopupScreenProps {
   type: popupType;
@@ -20,16 +24,47 @@ export const PopupScreen = ({
 }: PopupScreenProps) => {
   const router = useRouter();
 
+  const { login, register } = useAuth();
+
   const [formdata, setFormdata] = useState({ email: "", password: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (val: string, index: keyof typeof formdata) => {
+    setError(null);
     setFormdata((prev) => ({
       ...prev,
       [index]: val,
     }));
   };
 
-  const goHome = () => router.push("/home");
+  const switchMode = (next: popupType) => {
+    setError(null);
+    handleAuthState(next);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isLogin = type === "login-action";
+
+    // Same zod rules as the server, so most mistakes never leave the browser.
+    const schema = isLogin ? validator.schemas.auth.login : validator.schemas.auth.register;
+    const result = validator.validate(schema, formdata);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (isLogin) await login(result.data.email, result.data.password);
+      else await register(result.data.email, result.data.password);
+      router.push("/home");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div
@@ -61,15 +96,11 @@ export const PopupScreen = ({
           <div className="flex flex-col justify-center items-center gap-4 mt-8">
             <GreenButton
               label="GET STARTED"
-              onClick={() => handleAuthState("signup-action")}
+              onClick={() => switchMode("signup-action")}
             />
             <GrayButton
               label="ALREADY HAVE AN ACCOUNT"
-              onClick={() => handleAuthState("login-action")}
-            />
-            <GrayButton
-              label="DEMO ACCOUNT"
-              onClick={goHome}
+              onClick={() => switchMode("login-action")}
             />
           </div>
         </div>
@@ -109,7 +140,9 @@ export const PopupScreen = ({
       )}
 
       {(type === "login-action" || type === "signup-action") && (
-        <div
+        <form
+          onSubmit={handleSubmit}
+          noValidate
           onClick={(e) => e.stopPropagation()}
           className="w-full max-w-md sm:max-w-lg
           rounded-3xl bg-neutral-800
@@ -131,22 +164,41 @@ export const PopupScreen = ({
               value={formdata.email}
               onChange={(e) => handleChange(e.target.value, "email")}
               placeholder="Email"
+              type="email"
+              disabled={submitting}
               icon={<MdOutlineMail fill="#B1FA63" size={20} />}
             />
             <GreenInput
               value={formdata.password}
               onChange={(e) => handleChange(e.target.value, "password")}
-              placeholder="Password"
+              placeholder={type === "signup-action" ? "Password (8+ characters)" : "Password"}
               type="password"
+              focus={false}
+              disabled={submitting}
               icon={<FaLock fill="#B1FA63" size={20} />}
             />
           </div>
 
+          {error && (
+            <p role="alert" className="font-nuni text-sm text-red-400 text-center">
+              {error}
+            </p>
+          )}
+
           <GrayButton
-            label="Submit"
-            onClick={goHome}
+            type="submit"
+            disabled={submitting}
+            label={submitting ? "Please wait..." : "Submit"}
           />
-        </div>
+
+          <button
+            type="button"
+            onClick={() => switchMode(type === "login-action" ? "signup-action" : "login-action")}
+            className="font-nuni text-xs text-neutral-400 hover:text-neutral-200 cursor-pointer"
+          >
+            {type === "login-action" ? "New here? Create an account" : "Already have an account? Login"}
+          </button>
+        </form>
       )}
     </div>
   );
