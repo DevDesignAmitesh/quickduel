@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- enums ----------
+
+enum GameCategory {
+  MATHS
+  STRATEGY
+  MEMORY
+  PUZZLE
+}
+
+// Category per mode (not enforceable in the schema, kept in seed.ts):
+//   SPRINT_DUEL, FASTEST_FINGERS_DUELS -> MATHS
+//   MIND_SNAP_DUELS                    -> MEMORY
+enum GameModeName {
+  SPRINT_DUEL
+  FASTEST_FINGERS_DUELS
+  MIND_SNAP_DUELS
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum GameStatus {
+  WAITING
+  IN_PROGRESS
+  FINISHED
+  ABANDONED
+}
+
+enum GameOutcome {
+  WIN
+  LOSS
+  DRAW
+}
+
+// ---------- models ----------
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  ratings     UserRating[]
+  following   Follow[]     @relation("FollowSender")
+  followers   Follow[]     @relation("FollowReceiver")
+  gamesWon    Game[]       @relation("GameWinner")
+  gamePlayers GamePlayer[]
+
+  @@map("user")
+}
+
+model GameMode {
+  id        String       @id @default(uuid()) @db.Uuid
+  category  GameCategory
+  name      GameModeName @unique
+  players   Int
+  durationS Int          @map("duration_s")
+
+  ratings UserRating[]
+  games   Game[]
+
+  @@map("game_mode")
+}
+
+model UserRating {
+  userId      String   @map("user_id") @db.Uuid
+  gameModeId  String   @map("game_mode_id") @db.Uuid
+  rating      Int      @default(1000)
+  gamesPlayed Int      @default(0) @map("games_played")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameMode GameMode @relation(fields: [gameModeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameModeId])
+  @@index([gameModeId, rating(sort: Desc)])
+  @@map("user_rating")
+}
+
+model Follow {
+  id         String       @id @default(uuid()) @db.Uuid
+  senderId   String       @map("sender_id") @db.Uuid
+  receiverId String       @map("receiver_id") @db.Uuid
+  status     FollowStatus @default(PENDING)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  sender   User @relation("FollowSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FollowReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId])
+  @@index([senderId])
+  @@map("follow")
+}
+
+model Game {
+  id         String     @id @default(uuid()) @db.Uuid
+  gameModeId String     @map("game_mode_id") @db.Uuid
+  seed       String
+  status     GameStatus @default(WAITING)
+  startedAt  DateTime   @default(now()) @map("started_at")
+  endedAt    DateTime?  @map("ended_at")
+  winnerId   String?    @map("winner_id") @db.Uuid
+
+  gameMode GameMode     @relation(fields: [gameModeId], references: [id])
+  winner   User?        @relation("GameWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  players  GamePlayer[]
+
+  @@map("game")
+}
+
+model GamePlayer {
+  gameId       String      @map("game_id") @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  correct      Int         @default(0)
+  wrong        Int         @default(0)
+  ratingBefore Int         @map("rating_before")
+  ratingAfter  Int         @map("rating_after")
+  outcome      GameOutcome
+  endedAt      DateTime    @map("ended_at")
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, userId])
+  @@index([userId, endedAt(sort: Desc)])
+  @@map("game_player")
+}
