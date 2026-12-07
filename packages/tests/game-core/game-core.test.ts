@@ -8,7 +8,7 @@ import {
   PlayerManager,
   QuestionManager,
   RoomManager,
-} from "../src/index.ts";
+} from "@repo/game-core";
 
 const rooms = RoomManager.getInstance();
 const players = PlayerManager.getInstance();

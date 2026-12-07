@@ -1,0 +1,26 @@
+{
+  "name": "@repo/tests",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "bun test",
+    "test:unit": "bun test game-core validators",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/db": "workspace:*",
+    "@repo/game-core": "workspace:*",
+    "@repo/redis": "workspace:*",
+    "@repo/validators": "workspace:*",
+    "http-backend": "workspace:*",
+    "jsonwebtoken": "^9.0.3",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/jsonwebtoken": "^9.0.10"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

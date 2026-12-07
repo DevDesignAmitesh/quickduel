@@ -92,6 +92,25 @@
         "typescript": "^5",
       },
     },
+    "packages/tests": {
+      "name": "@repo/tests",
+      "dependencies": {
+        "@repo/db": "workspace:*",
+        "@repo/game-core": "workspace:*",
+        "@repo/redis": "workspace:*",
+        "@repo/validators": "workspace:*",
+        "dotenv": "^17.2.3",
+        "http-backend": "workspace:*",
+        "jsonwebtoken": "^9.0.3",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "@types/jsonwebtoken": "^9.0.10",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
     "packages/validators": {
       "name": "@repo/validators",
       "dependencies": {
@@ -320,6 +339,8 @@
     "@repo/game-core": ["@repo/game-core@workspace:packages/game-core"],
 
     "@repo/redis": ["@repo/redis@workspace:packages/redis"],
+
+    "@repo/tests": ["@repo/tests@workspace:packages/tests"],
 
     "@repo/validators": ["@repo/validators@workspace:packages/validators"],
 

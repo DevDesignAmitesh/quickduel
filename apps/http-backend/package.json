@@ -2,6 +2,10 @@
   "name": "http-backend",
   "type": "module",
   "private": true,
+  "exports": {
+    "./app": "./src/app.ts",
+    "./lib/*": "./src/lib/*"
+  },
   "scripts": {
     "dev": "bun --watch --env-file=../../.env src/main.ts",
     "start": "NODE_ENV=production bun src/main.ts",

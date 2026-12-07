@@ -1,3 +1,4 @@
+/// <reference path="../types/express.d.ts" />
 import type { NextFunction, Request, Response } from "express";
 import { verifyToken } from "../lib/jwt.ts";
 import { sendError } from "../lib/response.ts";

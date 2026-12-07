@@ -7,6 +7,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
+    "test": "cd packages/tests && bun run test",
     "client:fe": "cd apps/client && bun start",
     "build:client": "cd apps/client && bun i && bun run build",
     "db:up": "docker compose up -d --wait postgres redis",
