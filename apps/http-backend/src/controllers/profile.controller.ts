@@ -10,15 +10,9 @@ export const profileController = {
     sendSuccess(res, "authenticated", { user });
   },
 
-  async myProfile(req: Request, res: Response) {
-    const userId = currentUserId(req);
-    const profile = await profileService.getProfile(userId, { userId });
-    sendSuccess(res, "profile fetched", { profile });
-  },
-
-  async userProfile(req: Request, res: Response) {
+  async getProfile(req: Request, res: Response) {
     const { username } = parse(schemas.profile.usernameParam, req.params);
-    const profile = await profileService.getProfile(currentUserId(req), { username });
+    const profile = await profileService.getProfile(currentUserId(req), username);
     sendSuccess(res, "profile fetched", { profile });
   },
 };

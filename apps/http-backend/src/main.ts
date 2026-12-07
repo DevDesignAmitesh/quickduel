@@ -9,6 +9,7 @@ function startServer() {
 
 // One worker per core in production; a single process in dev (keeps --watch simple).
 if (env.NODE_ENV === "production" && cluster.isPrimary) {
+  // Unlike os.cpus().length, this is never 0 (cpus() can return [] in some containers).
   const workers = availableParallelism();
   console.log(`[http] primary ${process.pid} forking ${workers} workers`);
   for (let i = 0; i < workers; i++) cluster.fork();

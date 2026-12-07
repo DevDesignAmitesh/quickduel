@@ -8,7 +8,7 @@ export const gameRepo = {
       _count: { _all: true },
     }),
 
-  /** The user's latest games, newest first, with the other players' results. */
+  /** The user's latest games, newest first, with the opponent's result (1v1). */
   findRecentForUser: (userId: string, take: number) =>
     prisma.gamePlayer.findMany({
       where: { userId },
@@ -27,6 +27,7 @@ export const gameRepo = {
             gameMode: { select: { name: true, category: true } },
             players: {
               where: { userId: { not: userId } },
+              take: 1,
               select: {
                 correct: true,
                 wrong: true,

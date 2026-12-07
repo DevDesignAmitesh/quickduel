@@ -43,46 +43,59 @@ async function loadGames(userId: string) {
   const count = (o: GameOutcome) => outcomes.find((x) => x.outcome === o)?._count._all ?? 0;
   const stats = { wins: count("WIN"), losses: count("LOSS"), draws: count("DRAW") };
 
-  const recentGames = recent.map((g) => ({
-    gameId: g.game.id,
-    mode: g.game.gameMode.name,
-    category: g.game.gameMode.category,
-    endedAt: g.endedAt.toISOString(),
-    me: {
-      correct: g.correct,
-      wrong: g.wrong,
-      ratingBefore: g.ratingBefore,
-      ratingAfter: g.ratingAfter,
-      outcome: g.outcome,
-    },
-    opponents: g.game.players.map((p) => ({
-      id: p.user.id,
-      username: p.user.username,
-      correct: p.correct,
-      wrong: p.wrong,
-      ratingBefore: p.ratingBefore,
-      ratingAfter: p.ratingAfter,
-      outcome: p.outcome,
-    })),
-  }));
+  const recentGames = recent.map((g) => {
+    // 1v1: the only other player in the game (null if the row is missing).
+    const opp = g.game.players[0];
+    return {
+      gameId: g.game.id,
+      mode: g.game.gameMode.name,
+      category: g.game.gameMode.category,
+      endedAt: g.endedAt.toISOString(),
+      me: {
+        correct: g.correct,
+        wrong: g.wrong,
+        ratingBefore: g.ratingBefore,
+        ratingAfter: g.ratingAfter,
+        outcome: g.outcome,
+      },
+      opponent: opp
+        ? {
+            id: opp.user.id,
+            username: opp.user.username,
+            correct: opp.correct,
+            wrong: opp.wrong,
+            ratingBefore: opp.ratingBefore,
+            ratingAfter: opp.ratingAfter,
+            outcome: opp.outcome,
+          }
+        : null,
+    };
+  });
 
-  // Head-to-head record against everyone in the recent games.
-  const h2h = new Map<string, { id: string; username: string; played: number; wins: number; losses: number; draws: number }>();
-  for (const game of recentGames) {
-    for (const opp of game.opponents) {
-      const row = h2h.get(opp.id) ?? { id: opp.id, username: opp.username, played: 0, wins: 0, losses: 0, draws: 0 };
-      row.played++;
-      if (game.me.outcome === "WIN") row.wins++;
-      else if (game.me.outcome === "LOSS") row.losses++;
-      else row.draws++;
-      h2h.set(opp.id, row);
-    }
+  // Record against each opponent in the recent games.
+  type Record = { id: string; username: string; played: number; wins: number; losses: number; draws: number };
+  const headToHead = new Map<string, Record>();
+  for (const { me, opponent } of recentGames) {
+    if (!opponent) continue;
+    const row = headToHead.get(opponent.id) ?? {
+      id: opponent.id,
+      username: opponent.username,
+      played: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+    };
+    row.played++;
+    if (me.outcome === "WIN") row.wins++;
+    else if (me.outcome === "LOSS") row.losses++;
+    else row.draws++;
+    headToHead.set(opponent.id, row);
   }
 
   return {
     stats: { played: stats.wins + stats.losses + stats.draws, ...stats },
     recentGames,
-    opponents: [...h2h.values()].sort((a, b) => b.played - a.played),
+    headToHead: [...headToHead.values()].sort((a, b) => b.played - a.played),
   };
 }
 
@@ -97,11 +110,9 @@ export const profileService = {
     return user;
   },
 
-  async getProfile(viewerId: string, target: { userId?: string; username?: string }) {
-    let userId = target.userId;
-    if (!userId && target.username) {
-      userId = (await userRepo.findIdByUsername(target.username))?.id;
-    }
+  /** Profile of `username` as seen by `viewerId` (the token's user). */
+  async getProfile(viewerId: string, username: string) {
+    const userId = (await userRepo.findIdByUsername(username))?.id;
     if (!userId) throw new HttpError(404, "user not found");
 
     const details = await cache.remember(cacheKeys.profile(userId), cacheTtl.profile, () => loadDetails(userId));

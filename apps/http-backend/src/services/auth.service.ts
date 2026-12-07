@@ -5,7 +5,10 @@ import { generateToken } from "../lib/jwt.ts";
 import { comparePassword, hashPassword } from "../lib/password.ts";
 import { userRepo } from "../repos/user.repo.ts";
 
-/** "Jane.Doe+x@mail.com" -> "jane_doe_x"; adds a numeric suffix if taken. */
+/**
+ * "Jane.Doe+x@mail.com" -> "jane_doe_x", or "jane_doe_x_k3f9q2" if taken.
+ * A suffix collision is near-impossible; the unique constraint catches it anyway.
+ */
 async function pickUsername(email: string): Promise<string> {
   const base = (email.split("@")[0] ?? "")
     .toLowerCase()
@@ -13,11 +16,7 @@ async function pickUsername(email: string): Promise<string> {
     .slice(0, 20) || "player";
 
   if (!(await userRepo.usernameTaken(base))) return base;
-  for (let i = 0; i < 5; i++) {
-    const candidate = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
-    if (!(await userRepo.usernameTaken(candidate))) return candidate;
-  }
-  return `${base}${Date.now().toString(36)}`;
+  return `${base}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 const isUniqueViolation = (e: unknown) =>
@@ -33,9 +32,10 @@ export const authService = {
     try {
       await userRepo.create({ email, username, passwordHash });
     } catch (e) {
-      // Lost a race with a concurrent signup for the same email/username.
-      if (isUniqueViolation(e)) throw new HttpError(403, "email already exists");
-      throw e;
+      // Lost a race with a concurrent signup, or (rarely) the username suffix collided.
+      if (!isUniqueViolation(e)) throw e;
+      if (await userRepo.findByEmail(email)) throw new HttpError(403, "email already exists");
+      throw new HttpError(409, "username clash, please try again");
     }
   },
 
