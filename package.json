@@ -9,13 +9,15 @@
     "check-types": "turbo run check-types",
     "client:fe": "cd apps/client && bun start",
     "build:client": "cd apps/client && bun i && bun run build",
-    "db:up": "docker compose up -d --wait postgres",
+    "db:up": "docker compose up -d --wait postgres redis",
     "db:down": "docker compose down",
     "db:generate": "cd packages/db && bunx prisma generate",
     "db:migrate": "cd packages/db && bunx prisma migrate dev",
     "db:migrate:deploy": "cd packages/db && bunx prisma migrate deploy",
     "db:seed": "cd packages/db && bunx prisma db seed",
-    "db:studio": "cd packages/db && bunx prisma studio"
+    "db:studio": "cd packages/db && bunx prisma studio",
+    "http:dev": "cd apps/http-backend && bun run dev",
+    "http:start": "cd apps/http-backend && bun run start"
   },
   "devDependencies": {
     "prettier": "^3.7.4",
