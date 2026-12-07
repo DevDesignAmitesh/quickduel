@@ -71,6 +71,15 @@
         "typescript": "^5",
       },
     },
+    "packages/game-core": {
+      "name": "@repo/game-core",
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
     "packages/redis": {
       "name": "@repo/redis",
       "dependencies": {
@@ -307,6 +316,8 @@
     "@radix-ui/react-use-layout-effect": ["@radix-ui/react-use-layout-effect@1.1.1", "", { "peerDependencies": { "@types/react": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react"] }, "sha512-RbJRS4UWQFkzHTTwVymMTUv8EqYhOp8dOOviLj2ugtTiXRaRQS7GLGxZTLL1jWhMeoSCf5zmcZkqTl9IiYfXcQ=="],
 
     "@repo/db": ["@repo/db@workspace:packages/db"],
+
+    "@repo/game-core": ["@repo/game-core@workspace:packages/game-core"],
 
     "@repo/redis": ["@repo/redis@workspace:packages/redis"],
 
