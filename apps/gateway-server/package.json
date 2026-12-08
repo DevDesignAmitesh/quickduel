@@ -1,0 +1,30 @@
+{
+  "name": "gateway-server",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./server": "./src/server.ts",
+    "./registry": "./src/registry.ts",
+    "./users": "./src/users.ts",
+    "./lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "bun --watch --env-file=../../.env src/main.ts",
+    "start": "NODE_ENV=production bun src/main.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/db": "workspace:*",
+    "@repo/redis": "workspace:*",
+    "jsonwebtoken": "^9.0.3",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/ws": "^8.18.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

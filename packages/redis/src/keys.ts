@@ -13,3 +13,17 @@ export const cacheTtl = {
   userSearch: 60,
   gameModes: 3600, // changes only with a deploy/seed
 };
+
+/** Gateway node registry: which websocket gateway nodes are alive. */
+export const gatewayKeys = {
+  /** Set of every registered node id (may hold stale ids; check `node` for liveness). */
+  nodes: () => "gateway:nodes",
+  /** Per-node presence record; expires unless the node keeps sending heartbeats. */
+  node: (nodeId: string) => `gateway:node:${nodeId}`,
+};
+
+/** Heartbeat timings in seconds. A node is considered dead once its key expires. */
+export const gatewayTtl = {
+  node: 15,
+  heartbeat: 5,
+};

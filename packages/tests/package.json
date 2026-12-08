@@ -12,13 +12,16 @@
     "@repo/game-core": "workspace:*",
     "@repo/redis": "workspace:*",
     "@repo/validators": "workspace:*",
+    "gateway-server": "workspace:*",
     "http-backend": "workspace:*",
     "jsonwebtoken": "^9.0.3",
+    "ws": "^8.18.3",
     "dotenv": "^17.2.3"
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "@types/jsonwebtoken": "^9.0.10"
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/ws": "^8.18.1"
   },
   "peerDependencies": {
     "typescript": "^5"

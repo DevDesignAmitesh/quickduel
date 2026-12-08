@@ -18,7 +18,9 @@
     "db:seed": "cd packages/db && bunx prisma db seed",
     "db:studio": "cd packages/db && bunx prisma studio",
     "http:dev": "cd apps/http-backend && bun run dev",
-    "http:start": "cd apps/http-backend && bun run start"
+    "http:start": "cd apps/http-backend && bun run start",
+    "gateway:dev": "cd apps/gateway-server && bun run dev",
+    "gateway:start": "cd apps/gateway-server && bun run start"
   },
   "devDependencies": {
     "prettier": "^3.7.4",
