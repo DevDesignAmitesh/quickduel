@@ -196,7 +196,13 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
       send(user.ws, frame("ERROR", { code: "BAD_FRAME" }));
       return;
     }
-    serial(user.userId, msg.t, () => onMessage(user, msg));
+    serial(user.userId, msg.t, () =>
+      onMessage(user, msg).catch((err) => {
+        // Tell the client instead of leaving it waiting (e.g. a search that never starts).
+        send(user.ws, frame("ERROR", { code: "INTERNAL" }));
+        throw err;
+      }),
+    );
   }
 
   // ---------- disconnect ----------

@@ -37,6 +37,9 @@ const OnlineSearchPage = ({ mode }: { mode: string }) => {
   let label = "SEARCHING FOR OPPONENT";
   if (status === "connecting" || status === "reconnecting") label = "CONNECTING";
   if (error?.code === "ALREADY_IN_GAME") label = "REJOINING YOUR GAME";
+  // The gateway couldn't queue us (a server-side error): offer a retry.
+  const failed = status === "open" && error?.code === "INTERNAL" && !state.searching && !liveGid;
+  if (failed) label = "COULDN'T JOIN THE QUEUE";
   if (liveGid) label = "OPPONENT FOUND";
 
   if (!supported) {
@@ -92,6 +95,7 @@ const OnlineSearchPage = ({ mode }: { mode: string }) => {
         {/* center logo */}
         <Logo type="header" />
       </div>
+      {failed && <GreenButton onClick={() => client.search()} label="Try again" />}
       <GrayButton onClick={cancel} label="Cancel search" />
     </div>
   );

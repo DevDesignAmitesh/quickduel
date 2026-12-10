@@ -35,3 +35,7 @@ docker build -f ops/backend.dockerfile -t amitesh252/quickduel-be:local .
 docker network create proxy
 docker compose -p qd-test -f deploy/docker-compose.yml --env-file <env with GAMES_IMAGE_TAG=local> up -d --wait
 ```
+
+## Gotcha: database connections from the VM
+
+The VM is ~250 ms from Neon (us-east-2), and Docker has no IPv6 route. Bun's default "happy eyeballs" raced Neon's 3 IPv4 + 3 IPv6 addresses and abandoned each attempt after 250 ms, so 15-40% of new connections failed with `Connection terminated unexpectedly` / `ETIMEDOUT` (only on the VM; locally the round trip is shorter). `@repo/db` now sets `dns.setDefaultResultOrder("ipv4first")` and `net.setDefaultAutoSelectFamily(false)`: 20/20 on the VM. A new connection still takes ~1.7 s (TLS + auth over that distance); pooled ones are reused.

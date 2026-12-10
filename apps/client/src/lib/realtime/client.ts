@@ -185,7 +185,7 @@ export class RealtimeClient {
       case "ERROR":
         this.set({
           error: { code: f.d.code, gid: f.d.gid, seq: ++this.seq },
-          ...(f.d.code === "ALREADY_IN_GAME" ? { searching: false } : {}),
+          ...(f.d.code === "ALREADY_IN_GAME" || f.d.code === "INTERNAL" ? { searching: false } : {}),
         });
         return;
       case "MATCH_FOUND": {
