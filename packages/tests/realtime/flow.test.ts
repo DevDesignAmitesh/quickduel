@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { AddressInfo } from "node:net";
-import { RedisManager, rtChannels, rtKeys, rtScripts } from "@repo/redis";
+import { RoomManager } from "@repo/game-core";
+import { gatewayKeys, Heartbeat, RedisManager, rtChannels, rtKeys, rtScripts, sumNodeField } from "@repo/redis";
 import type { PersistGameJob } from "@repo/validators";
 import { GameServer } from "game-server/game-server";
 import { createGatewayServer } from "gateway-server/server";
 import { LeaderLock } from "matchmaker/leader";
 import { Matchmaker } from "matchmaker/matchmaker";
 import { WebSocket } from "ws";
-import { createUser, type TestUser } from "../helpers/fixtures.ts";
+import { cleanupTestData, createUser, type TestUser } from "../helpers/fixtures.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 
 const run = Date.now().toString(36);
@@ -126,6 +127,7 @@ afterAll(async () => {
   await redis.del(...ids.flatMap((id) => [rtKeys.userState(id), rtKeys.userName(id), rtKeys.presence(id)]));
   await redis.zrem(rtKeys.pool(), ...ids);
   await redis.zrem(rtKeys.joined(), ...ids);
+  await cleanupTestData();
   await api.stop();
 });
 
@@ -340,5 +342,52 @@ describe("matchmaker", () => {
     expect(await two.step()).toBe(true);
     expect(await one.step()).toBe(false);
     await redis.del(key);
+  });
+});
+
+describe("online count", () => {
+  test("sums live gateway heartbeats; a dead gateway drops out", async () => {
+    const ids = [`t-oc1-${run}`, `t-oc2-${run}`];
+    const beats = ids.map(
+      (nodeId, i) =>
+        new Heartbeat({
+          key: gatewayKeys.node(nodeId),
+          setKey: gatewayKeys.nodes(),
+          nodeId,
+          ttlSeconds: 15,
+          intervalMs: 60_000,
+          record: () => ({ connections: (i + 1) * 10 }),
+        }),
+    );
+    await Promise.all(beats.map((b) => b.start()));
+    const sum = () => sumNodeField(redis, gatewayKeys.nodes(), gatewayKeys.node, "connections");
+    const base = await sumNodeField(redis, gatewayKeys.nodes(), gatewayKeys.node, "connections", ids);
+    expect(await sum()).toBe(base + 30);
+    await redis.del(gatewayKeys.node(ids[1]!)); // as if it crashed and its key expired
+    expect(await sum()).toBe(base + 10);
+    await Promise.all(beats.map((b) => b.stop()));
+  });
+});
+
+describe("game server keeps players' state alive", () => {
+  test("re-arms playing:{gid} every 30 s while the room runs, and only that value", async () => {
+    const gs = new GameServer({ nodeId: `t-gs-ttl-${run}`, persist });
+    const [p1, p2] = [crypto.randomUUID(), crypto.randomUUID()];
+    const gid = crypto.randomUUID();
+    await redis.set(rtKeys.userState(p1), `playing:${gid}`, "EX", 5);
+    await redis.set(rtKeys.userState(p2), "playing:another-game", "EX", 5);
+    await gs.handle({
+      t: "CREATE_ROOM",
+      d: { gid, seed: 1, durationMs: 600_000, players: [{ uid: p1, rating: 1000 }, { uid: p2, rating: 1000 }] },
+    });
+
+    await gs.tick(Date.now() + 1_000); // too soon
+    expect(await redis.ttl(rtKeys.userState(p1))).toBeLessThanOrEqual(5);
+    await gs.tick(Date.now() + 31_000);
+    expect(await redis.ttl(rtKeys.userState(p1))).toBeGreaterThan(100);
+    expect(await redis.ttl(rtKeys.userState(p2))).toBeLessThanOrEqual(5); // not ours
+
+    RoomManager.getInstance().deleteRoom(gid);
+    await redis.del(rtKeys.userState(p1), rtKeys.userState(p2), rtKeys.room(gid));
   });
 });

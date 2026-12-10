@@ -54,7 +54,6 @@ export const rtKeys = {
   matchmakerLock: () => "lock:matchmaker",
   /** JSON snapshot of a live / just-ended room */
   room: (gameId: string) => `room:${gameId}`,
-  online: () => "stats:online",
 };
 
 /** Pub/sub channels: each gateway / game server subscribes to its own. */
@@ -68,6 +67,8 @@ export const rtTtl = {
   presence: 30,
   searching: 90,
   playing: 120,
+  /** how often a game server re-arms `playing` for players of rooms still running */
+  playingRefreshMs: 30_000,
   userName: 3600,
   roomAfterEnd: 600,
   matchmakerLockMs: 3000,

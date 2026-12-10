@@ -19,7 +19,9 @@
     "dotenv": "^17.2.3",
     "matchmaker": "workspace:*",
     "game-server": "workspace:*",
-    "ioredis": "^5.8.2"
+    "ioredis": "^5.8.2",
+    "worker": "workspace:*",
+    "bullmq": "^5.73.2"
   },
   "devDependencies": {
     "@types/bun": "latest",

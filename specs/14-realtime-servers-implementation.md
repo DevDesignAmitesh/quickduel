@@ -68,8 +68,7 @@ Internal: `gs:{id}` ← `CREATE_ROOM`, `ANSWER`, `RESUME`, `LEAVE`; `gw:{id}` �
 
 ## Not done / next
 
-- **Worker** (`persist-game` consumer): writes Postgres, updates ratings, clears both `user:{uid}:state`. Until it exists, players stay `playing:{gid}` until the 120 s TTL runs out (≈60 s after a 60 s game) and get `ALREADY_IN_GAME` if they search again in that time.
+Done in `15-worker-and-followups-implementation.md`: the `persist-game` worker, the online count without drift (no more `stats:online`), and the `playing` TTL refresh.
+
 - Ring changes during a game (a game server added or removed) move ~1/N of live games to a node that doesn't have them; crash takeover from `room:{gid}` snapshots is planned for Dec 13.
 - The 10 s LEAVE grace period only marks the player disconnected; nothing else happens when it runs out (the game keeps running, as in §3.5).
-- `stats:online` drifts if a gateway crashes (no DECR for its sockets). Could become a per-gateway count summed from the node records.
-- Games longer than ~120 s would outlive the `playing` TTL; refresh it from the game server if longer modes come.

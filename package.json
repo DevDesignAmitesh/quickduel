@@ -24,7 +24,9 @@
     "matchmaker:dev": "cd apps/matchmaker && bun run dev",
     "matchmaker:start": "cd apps/matchmaker && bun run start",
     "gameserver:dev": "cd apps/game-server && bun run dev",
-    "gameserver:start": "cd apps/game-server && bun run start"
+    "gameserver:start": "cd apps/game-server && bun run start",
+    "worker:dev": "cd apps/worker && bun run dev",
+    "worker:start": "cd apps/worker && bun run start"
   },
   "devDependencies": {
     "prettier": "^3.7.4",

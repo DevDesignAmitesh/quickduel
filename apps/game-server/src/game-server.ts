@@ -7,7 +7,7 @@ import {
   type Room,
   type Standings,
 } from "@repo/game-core";
-import { RedisManager, rtChannels, rtKeys, rtTtl } from "@repo/redis";
+import { RedisManager, rtChannels, rtKeys, rtScripts, rtTtl } from "@repo/redis";
 import {
   frame,
   gameServerMessageSchema,
@@ -28,6 +28,8 @@ type RoomMeta = {
   players: Record<string, { rating: number; username: string | null }>;
   durationMs: number;
   startedAt: number;
+  /** last time the players' `playing:{gid}` TTL was re-armed */
+  refreshedAt: number;
 };
 
 type Finished = { standings: Standings; endedAt: number; deleteAt: number };
@@ -157,6 +159,7 @@ export class GameServer {
     this.meta.set(gid, {
       durationMs,
       startedAt: now,
+      refreshedAt: now,
       players: Object.fromEntries(players.map((p) => [p.uid, { rating: p.rating, username: p.username ?? null }])),
     });
 
@@ -243,9 +246,27 @@ export class GameServer {
       // ENDED also covers rooms that a late answer ended (isOver) before this tick saw them.
       if (room.status === "ENDED" || now >= room.endAt) {
         work.push(this.serial(room.id, "finish", () => this.finish(room.id, now)));
+        continue;
+      }
+      const meta = this.meta.get(room.id)!;
+      if (now - meta.refreshedAt >= rtTtl.playingRefreshMs) {
+        meta.refreshedAt = now;
+        work.push(this.refreshPlaying(room));
       }
     }
     await Promise.all(work);
+  }
+
+  /**
+   * Keeps `user:{uid}:state` alive while the room runs: the claim set it for
+   * `rtTtl.playing` seconds, which a longer game (or a slow worker) would outlive.
+   */
+  private async refreshPlaying(room: Room): Promise<void> {
+    await Promise.all(
+      Object.keys(room.players).map((uid) =>
+        rtScripts.expireIfEquals(this.redis, rtKeys.userState(uid), `playing:${room.id}`, rtTtl.playing),
+      ),
+    );
   }
 
   private async finish(gid: string, now: number): Promise<void> {

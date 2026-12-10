@@ -67,3 +67,28 @@ export async function liveNodeIds(
   const records = await redis.mget(ids.map(nodeKey));
   return ids.filter((_, i) => records[i] !== null).sort();
 }
+
+/**
+ * Sum of a numeric field (e.g. `connections`) over the live node records of one kind.
+ * Nodes in `exclude` are skipped (a node adds its own live value instead of its last beat).
+ */
+export async function sumNodeField(
+  redis: Redis,
+  setKey: string,
+  nodeKey: (id: string) => string,
+  field: string,
+  exclude: string[] = [],
+): Promise<number> {
+  const ids = (await redis.smembers(setKey)).filter((id) => !exclude.includes(id));
+  if (ids.length === 0) return 0;
+  const records = await redis.mget(ids.map(nodeKey));
+  let sum = 0;
+  for (const raw of records) {
+    if (!raw) continue;
+    try {
+      const value = Number(JSON.parse(raw)[field]);
+      if (Number.isFinite(value)) sum += value;
+    } catch {}
+  }
+  return sum;
+}

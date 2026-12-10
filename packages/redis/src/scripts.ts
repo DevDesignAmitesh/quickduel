@@ -90,6 +90,13 @@ redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
 return 1
 `);
 
+// KEYS: key   ARGV: expected, ttlSeconds   -> 1 extended, 0 missing or another value
+const EXPIRE_IF_EQUALS = new LuaScript(`
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('EXPIRE', KEYS[1], ARGV[2])
+return 1
+`);
+
 // KEYS: lock   ARGV: owner, ttlMs   -> 1 extended, 0 not the owner
 const LOCK_EXTEND = new LuaScript(`
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
@@ -157,6 +164,11 @@ export const rtScripts = {
   /** Sets `key` to `value` (with TTL) unless another value holds it; true if set. */
   async setIfFreeOrEquals(redis: Redis, key: string, value: string, ttlSeconds: number): Promise<boolean> {
     return (await SET_IF_FREE_OR_EQUALS.run(redis, [key], [value, ttlSeconds])) === 1;
+  },
+
+  /** Resets the TTL of `key` only while it still holds `expected`. */
+  async expireIfEquals(redis: Redis, key: string, expected: string, ttlSeconds: number): Promise<boolean> {
+    return (await EXPIRE_IF_EQUALS.run(redis, [key], [expected, ttlSeconds])) === 1;
   },
 
   /** True if `owner` still holds the lock and its TTL was reset. */

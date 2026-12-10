@@ -3,11 +3,13 @@ import type { Duplex } from "node:stream";
 import {
   gameIdFromState,
   GameServerRing,
+  gatewayKeys,
   RedisManager,
   rtChannels,
   rtKeys,
   rtScripts,
   rtTtl,
+  sumNodeField,
 } from "@repo/redis";
 import {
   clientMessageSchema,
@@ -92,6 +94,8 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   const alive = new WeakSet<WebSocket>();
   let subscriber: Redis | null = null;
   let onlineTimer: ReturnType<typeof setInterval> | null = null;
+  /** users on the other gateways, as of the last online tick */
+  let otherNodesOnline = 0;
 
   // ---------- per-user serial queue ----------
   // Connect, messages and disconnect of one user run in order on this node,
@@ -121,19 +125,17 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     const res = await redis
       .multi()
       .set(rtKeys.presence(userId), nodeId, "EX", rtTtl.presence, "GET")
-      .incr(rtKeys.online())
       .get(rtKeys.userState(userId))
       .exec();
     const prevNode = res?.[0]?.[1] as string | null;
-    const online = Number(res?.[1]?.[1] ?? 0);
-    const state = res?.[2]?.[1] as string | null;
+    const state = res?.[1]?.[1] as string | null;
 
     // Same user still connected on another gateway: newest socket wins there too.
     if (prevNode && prevNode !== nodeId) {
       await redis.publish(rtChannels.gateway(prevNode), message<GatewayMessage>("KICK", { uid: userId }));
     }
 
-    send(ws, frame("ONLINE", { count: online }));
+    send(ws, frame("ONLINE", { count: otherNodesOnline + users.size }));
     if (users.get(userId)?.ws !== ws) return; // already replaced
 
     const gid = gameIdFromState(state);
@@ -202,7 +204,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   async function onClose(user: ConnectedUser): Promise<void> {
     const { userId, ws } = user;
     const wasCurrent = users.remove(userId, ws);
-    await redis.decr(rtKeys.online());
+    console.log(`[gateway] ${user.username} disconnected (${users.size} online here)`);
     if (!wasCurrent) return; // replaced by a newer socket on this node
 
     // -1: the user is now connected through another gateway; leave their state alone.
@@ -272,7 +274,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     const { ws, userId } = user;
     users.add(user);
     alive.add(ws);
-    console.log(`[gateway] ${user.username} connected (${users.size} online)`);
+    console.log(`[gateway] ${user.username} connected (${users.size} online here)`);
 
     ws.on("pong", () => {
       alive.add(ws);
@@ -285,7 +287,6 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     ws.on("error", (err) => console.error(`[gateway] socket error for ${user.username}:`, err.message));
     ws.on("close", () => {
       serial(userId, "disconnect", () => onClose(user));
-      console.log(`[gateway] ${user.username} disconnected (${users.size} online)`);
     });
 
     send(ws, frame("CONNECTED", { username: user.username, nodeId }));
@@ -304,9 +305,14 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     }
   }, pingIntervalMs);
 
+  /**
+   * Online count = connections in the other gateways' heartbeat records + ours, live.
+   * A crashed gateway drops out when its node key expires (≤ 15 s), so the count
+   * can't drift the way an INCR/DECR counter does.
+   */
   async function broadcastOnline() {
-    const count = Number((await redis.get(rtKeys.online())) ?? 0);
-    const data = frame("ONLINE", { count: Math.max(0, count) });
+    otherNodesOnline = await sumNodeField(redis, gatewayKeys.nodes(), gatewayKeys.node, "connections", [nodeId]);
+    const data = frame("ONLINE", { count: otherNodesOnline + users.size });
     for (const user of users.all()) send(user.ws, data);
   }
 
@@ -317,6 +323,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     subscriber.on("message", (_channel: string, raw: string) => onBusMessage(raw));
     await subscriber.subscribe(rtChannels.gateway(nodeId));
     await router.start?.();
+    await broadcastOnline();
     onlineTimer = setInterval(() => {
       broadcastOnline().catch((err) => console.error("[gateway] online count failed:", err.message));
     }, onlineIntervalMs);
