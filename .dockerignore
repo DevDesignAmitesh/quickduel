@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/.turbo
+**/generated
+**/.env*
+.git
+.github
+.qodo
+specs
+deploy
+apps/client
+packages/tests
+*.md

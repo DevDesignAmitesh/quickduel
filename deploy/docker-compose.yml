@@ -1,0 +1,129 @@
+# Production stack for the games backends: one instance of every service, one image.
+# CI copies this file to the VM (~/games, or the VM_APP_DIR variable) and runs it with the
+# image it just pushed. Nothing is built on the VM.
+#
+# No host ports: the shared Caddy stack (~/caddy) owns 80/443 and proxies
+#   https://games-http-be.amitesh.work -> games-http:4000   (REST API)
+#   wss://games-ws-be.amitesh.work     -> games-ws:8080     (websocket gateway)
+# over the external "proxy" network. Postgres is managed (Neon); Redis runs here, private.
+#
+#   docker compose up -d
+#   docker compose logs -f http gateway matchmaker game-server worker
+#
+# Rollback: set GAMES_IMAGE_TAG in .env to an older 7-char commit sha, then `docker compose up -d`.
+name: games
+
+x-service: &service
+  image: amitesh252/quickduel-be:${GAMES_IMAGE_TAG:-latest}
+  environment: &env
+    DATABASE_URL: ${DATABASE_URL:?set in .env}
+    JWT_SECRET: ${JWT_SECRET:?set in .env}
+    REDIS_URL: redis://redis:6379
+  restart: unless-stopped
+  stop_grace_period: 15s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-after-setup: &after-setup
+  redis:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # One-shot: apply migrations and upsert the game modes, then exit. Runs on every deploy.
+  # Neon: migrations need a direct (non-pooler) connection, given as DIRECT_DATABASE_URL.
+  migrate:
+    <<: *service
+    restart: "no"
+    working_dir: /app/packages/db
+    command: ["sh", "-c", "bunx prisma migrate deploy && bun prisma/seed.ts"]
+    environment:
+      DATABASE_URL: ${DIRECT_DATABASE_URL:-${DATABASE_URL}}
+
+  http:
+    <<: *service
+    working_dir: /app/apps/http-backend
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      CORS_ORIGINS: ${CORS_ORIGINS:?set in .env}
+    depends_on: *after-setup
+    expose: ["4000"]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      default:
+      proxy:
+        aliases: [games-http]
+
+  game-server:
+    <<: *service
+    working_dir: /app/apps/game-server
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: gs-1
+    depends_on: *after-setup
+
+  matchmaker:
+    <<: *service
+    working_dir: /app/apps/matchmaker
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: mm-1
+    depends_on: *after-setup
+
+  gateway:
+    <<: *service
+    working_dir: /app/apps/gateway-server
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: gw-1
+    depends_on: *after-setup
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      default:
+      proxy:
+        aliases: [games-ws]
+
+  worker:
+    <<: *service
+    working_dir: /app/apps/worker
+    command: ["bun", "src/main.ts"]
+    depends_on: *after-setup
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+
+volumes:
+  redis-data:
