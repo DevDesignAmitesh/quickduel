@@ -1,14 +1,21 @@
 import jwt from "jsonwebtoken";
 import { env } from "./env.ts";
 
-export type TokenPayload = { userId: string };
+export type TokenPayload = { userId: string; username: string };
 
-/** Returns the payload, or null if the token is invalid or expired. */
+/**
+ * Returns the payload, or null if the token is invalid, expired, or was
+ * issued before usernames were put in the token (the user must log in again).
+ */
 export function verifyToken(token: string): TokenPayload | null {
   try {
     const decoded = jwt.verify(token, env.JWT_SECRET);
-    if (typeof decoded === "object" && typeof decoded.userId === "string") {
-      return { userId: decoded.userId };
+    if (
+      typeof decoded === "object" &&
+      typeof decoded.userId === "string" &&
+      typeof decoded.username === "string"
+    ) {
+      return { userId: decoded.userId, username: decoded.username };
     }
     return null;
   } catch {

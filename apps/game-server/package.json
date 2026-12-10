@@ -1,0 +1,28 @@
+{
+  "name": "game-server",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./game-server": "./src/game-server.ts",
+    "./persist": "./src/persist.ts",
+    "./sender": "./src/sender.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch --env-file=../../.env src/main.ts",
+    "start": "NODE_ENV=production bun src/main.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/game-core": "workspace:*",
+    "@repo/redis": "workspace:*",
+    "@repo/validators": "workspace:*",
+    "bullmq": "^5.73.2",
+    "ioredis": "^5.8.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

@@ -47,6 +47,6 @@ export const authService = {
       throw new HttpError(401, "invalid password");
     }
 
-    return generateToken({ userId: user.id });
+    return generateToken({ userId: user.id, username: user.username });
   },
 };

@@ -16,7 +16,10 @@
     "http-backend": "workspace:*",
     "jsonwebtoken": "^9.0.3",
     "ws": "^8.18.3",
-    "dotenv": "^17.2.3"
+    "dotenv": "^17.2.3",
+    "matchmaker": "workspace:*",
+    "game-server": "workspace:*",
+    "ioredis": "^5.8.2"
   },
   "devDependencies": {
     "@types/bun": "latest",

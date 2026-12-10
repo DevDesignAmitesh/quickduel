@@ -20,7 +20,11 @@
     "http:dev": "cd apps/http-backend && bun run dev",
     "http:start": "cd apps/http-backend && bun run start",
     "gateway:dev": "cd apps/gateway-server && bun run dev",
-    "gateway:start": "cd apps/gateway-server && bun run start"
+    "gateway:start": "cd apps/gateway-server && bun run start",
+    "matchmaker:dev": "cd apps/matchmaker && bun run dev",
+    "matchmaker:start": "cd apps/matchmaker && bun run start",
+    "gameserver:dev": "cd apps/game-server && bun run dev",
+    "gameserver:start": "cd apps/game-server && bun run start"
   },
   "devDependencies": {
     "prettier": "^3.7.4",

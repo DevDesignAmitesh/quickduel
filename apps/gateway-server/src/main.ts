@@ -4,17 +4,18 @@ import { env } from "./lib/env.ts";
 import { NodeRegistry } from "./registry.ts";
 import { createGatewayServer } from "./server.ts";
 
-const gateway = createGatewayServer(env.GATEWAY_NODE_ID);
-const registry = new NodeRegistry(env.GATEWAY_NODE_ID, env.PORT, () => gateway.users.size);
+const gateway = createGatewayServer(env.NODE_ID);
+const registry = new NodeRegistry(env.NODE_ID, env.PORT, () => gateway.users.size);
 
 gateway.server.listen(env.PORT, async () => {
   try {
     await registry.register();
+    await gateway.start();
   } catch (err) {
-    console.error("[gateway] could not register node in redis:", err);
+    console.error("[gateway] could not start (is redis up?):", err);
     process.exit(1);
   }
-  console.log(`[gateway] node ${env.GATEWAY_NODE_ID} listening on :${env.PORT}`);
+  console.log(`[gateway] node ${env.NODE_ID} listening on :${env.PORT}`);
 });
 
 let shuttingDown = false;

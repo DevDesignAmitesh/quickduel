@@ -6,7 +6,8 @@
     "./server": "./src/server.ts",
     "./registry": "./src/registry.ts",
     "./users": "./src/users.ts",
-    "./lib/*": "./src/lib/*"
+    "./lib/*": "./src/lib/*",
+    "./ratings": "./src/ratings.ts"
   },
   "scripts": {
     "dev": "bun --watch --env-file=../../.env src/main.ts",
@@ -17,7 +18,9 @@
     "@repo/db": "workspace:*",
     "@repo/redis": "workspace:*",
     "jsonwebtoken": "^9.0.3",
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "@repo/validators": "workspace:*",
+    "ioredis": "^5.8.2"
   },
   "devDependencies": {
     "@types/bun": "latest",

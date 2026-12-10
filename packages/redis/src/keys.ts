@@ -27,3 +27,48 @@ export const gatewayTtl = {
   node: 15,
   heartbeat: 5,
 };
+
+/** Game server node registry (same shape as the gateway's, faster heartbeat). */
+export const gameServerKeys = {
+  nodes: () => "gameserver:nodes",
+  node: (nodeId: string) => `gameserver:node:${nodeId}`,
+};
+
+export const gameServerTtl = {
+  node: 3,
+  heartbeat: 1,
+};
+
+/** Real-time state shared by the gateway, matchmaker and game server (spec 13). */
+export const rtKeys = {
+  /** gateway NODE_ID the user is connected to */
+  presence: (userId: string) => `presence:${userId}`,
+  /** `searching` | `playing:{gid}`; missing = idle */
+  userState: (userId: string) => `user:${userId}:state`,
+  /** username, written on search so the matchmaker can name opponents without a DB query */
+  userName: (userId: string) => `user:${userId}:name`,
+  /** ZSET uid -> rating */
+  pool: () => "users:pool",
+  /** ZSET uid -> joinedAt (ms) */
+  joined: () => "users:joined",
+  matchmakerLock: () => "lock:matchmaker",
+  /** JSON snapshot of a live / just-ended room */
+  room: (gameId: string) => `room:${gameId}`,
+  online: () => "stats:online",
+};
+
+/** Pub/sub channels: each gateway / game server subscribes to its own. */
+export const rtChannels = {
+  gateway: (nodeId: string) => `gw:${nodeId}`,
+  gameServer: (nodeId: string) => `gs:${nodeId}`,
+};
+
+/** Seconds unless the name says ms. */
+export const rtTtl = {
+  presence: 30,
+  searching: 90,
+  playing: 120,
+  userName: 3600,
+  roomAfterEnd: 600,
+  matchmakerLockMs: 3000,
+};

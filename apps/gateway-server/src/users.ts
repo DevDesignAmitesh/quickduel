@@ -1,10 +1,15 @@
 import type { WebSocket } from "ws";
+import { TokenBucket } from "./lib/rate-limit.ts";
 
 export type ConnectedUser = {
   userId: string;
   username: string;
   ws: WebSocket;
   GATEWAY_NODE_ID: string;
+  /** game this user is in (set on MATCH_FOUND / reconnect, cleared on GAME_END) */
+  gid?: string;
+  /** per-socket rate limit */
+  bucket?: TokenBucket;
 };
 
 /** In-memory registry of users connected to this gateway node, keyed by user id. */
@@ -20,9 +25,11 @@ export class UserManager {
     this.users.set(user.userId, user);
   }
 
-  /** Removes the user only if `ws` is still their current connection. */
-  remove(userId: string, ws: WebSocket): void {
-    if (this.users.get(userId)?.ws === ws) this.users.delete(userId);
+  /** Removes the user only if `ws` is still their current connection; true if removed. */
+  remove(userId: string, ws: WebSocket): boolean {
+    if (this.users.get(userId)?.ws !== ws) return false;
+    this.users.delete(userId);
+    return true;
   }
 
   get(userId: string): ConnectedUser | undefined {

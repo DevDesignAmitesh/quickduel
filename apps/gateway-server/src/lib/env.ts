@@ -7,6 +7,7 @@ function required(name: string): string {
 export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   PORT: Number(process.env.GATEWAY_PORT ?? 8080),
-  GATEWAY_NODE_ID: required("GATEWAY_NODE_ID"),
+  /** `NODE_ID` (e.g. gw-1), or `GATEWAY_NODE_ID` from the shared .env. Unique per node. */
+  NODE_ID: process.env.NODE_ID || required("GATEWAY_NODE_ID"),
   JWT_SECRET: required("JWT_SECRET"),
 } as const;

@@ -1,0 +1,28 @@
+{
+  "name": "matchmaker",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./matcher": "./src/matcher.ts",
+    "./matchmaker": "./src/matchmaker.ts",
+    "./leader": "./src/leader.ts",
+    "./metrics": "./src/metrics.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch --env-file=../../.env src/main.ts",
+    "start": "NODE_ENV=production bun src/main.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/game-core": "workspace:*",
+    "@repo/redis": "workspace:*",
+    "@repo/validators": "workspace:*",
+    "ioredis": "^5.8.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

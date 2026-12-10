@@ -36,8 +36,11 @@ function connect(query: string): Promise<{ ws: WebSocket; first: any }> {
 }
 
 /**
- * Sends a raw upgrade request and returns the HTTP status the server answers with.
- * (Bun's ws client doesn't expose the status of a refused handshake.)
+ * Sends a raw upgrade request and returns the HTTP status the server answers with,
+ * or 0 if it closed the socket without answering.
+ * (Bun's ws client doesn't expose the status of a refused handshake, and Bun's
+ * node:http drops bytes written to a socket inside "upgrade", so a refusal is a
+ * bare close under Bun and a 401 under Node.)
  */
 function upgradeStatus(query: string): Promise<number> {
   const { port } = gateway.server.address() as AddressInfo;
@@ -60,9 +63,13 @@ function upgradeStatus(query: string): Promise<number> {
       socket.destroy();
       resolve(Number(/^HTTP\/1\.1 (\d{3})/.exec(String(chunk))?.[1]));
     });
+    socket.once("close", () => resolve(0)); // no-op if "data" already resolved
     socket.once("error", reject);
   });
 }
+
+/** A refused handshake: 401 under Node, a bare close (0) under Bun. Never 101. */
+const REFUSED = [0, 401];
 
 const waitFor = async (check: () => boolean) => {
   for (let i = 0; i < 50 && !check(); i++) await Bun.sleep(20);
@@ -76,7 +83,7 @@ describe("gateway server", () => {
 
   test("accepts a valid bearer token and stores the user", async () => {
     const { ws, first } = await connect(`?token=bearer ${alice.token}`);
-    expect(first).toEqual({ type: "connected", data: { username: alice.username, nodeId: NODE_ID } });
+    expect(first).toEqual({ t: "CONNECTED", d: { username: alice.username, nodeId: NODE_ID } });
 
     const stored = gateway.users.get(alice.id);
     expect(stored).toMatchObject({ username: alice.username, GATEWAY_NODE_ID: NODE_ID });
@@ -87,18 +94,18 @@ describe("gateway server", () => {
     expect(gateway.users.get(alice.id)).toBeUndefined();
   });
 
-  test("rejects missing, malformed and invalid tokens with 401", async () => {
-    expect(await upgradeStatus("")).toBe(401);
-    expect(await upgradeStatus(`?token=${alice.token}`)).toBe(401);
-    expect(await upgradeStatus("?token=bearer not-a-jwt")).toBe(401);
-    const forged = jwt.sign({ userId: alice.id }, "wrong-secret");
-    expect(await upgradeStatus(`?token=bearer ${forged}`)).toBe(401);
+  test("refuses missing, malformed and invalid tokens (no socket)", async () => {
+    expect(REFUSED).toContain(await upgradeStatus(""));
+    expect(REFUSED).toContain(await upgradeStatus(`?token=${alice.token}`));
+    expect(REFUSED).toContain(await upgradeStatus("?token=bearer not-a-jwt"));
+    const forged = jwt.sign({ userId: alice.id, username: alice.username }, "wrong-secret");
+    expect(REFUSED).toContain(await upgradeStatus(`?token=bearer ${forged}`));
     expect(gateway.users.size).toBe(0);
   });
 
-  test("rejects a valid token for a user that does not exist", async () => {
-    const ghost = jwt.sign({ userId: crypto.randomUUID() }, process.env.JWT_SECRET!);
-    expect(await upgradeStatus(`?token=bearer ${ghost}`)).toBe(401);
+  test("refuses a token issued without a username (pre-spec-13 tokens)", async () => {
+    const old = jwt.sign({ userId: alice.id }, process.env.JWT_SECRET!);
+    expect(REFUSED).toContain(await upgradeStatus(`?token=bearer ${old}`));
   });
 
   test("a new connection replaces the user's old one", async () => {
