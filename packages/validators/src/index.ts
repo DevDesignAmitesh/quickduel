@@ -1,5 +1,6 @@
 export { Validator, type ValidationResult } from "./validator.ts";
 export type { LoginInput, RegisterInput } from "./auth.ts";
+export type { GameIdParam } from "./games.ts";
 export type { RespondFriendRequestInput, SearchUsersInput, SendFriendRequestInput } from "./friends.ts";
 export {
   clientMessageSchema,

@@ -41,4 +41,29 @@ export const gameRepo = {
         },
       },
     }),
+
+  /** A saved (finished) game with both players. */
+  findById: (id: string) =>
+    prisma.game.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        startedAt: true,
+        endedAt: true,
+        winnerId: true,
+        gameMode: { select: { name: true, category: true, durationS: true } },
+        players: {
+          orderBy: [{ correct: "desc" }, { wrong: "asc" }],
+          select: {
+            correct: true,
+            wrong: true,
+            ratingBefore: true,
+            ratingAfter: true,
+            outcome: true,
+            user: { select: { id: true, username: true } },
+          },
+        },
+      },
+    }),
 };

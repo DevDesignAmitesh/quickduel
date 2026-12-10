@@ -324,6 +324,7 @@ export class GameServer {
         frame: frame("MATCH_FOUND", {
           gid: room.id,
           endAt: room.endAt,
+          now: Date.now(),
           durationMs: meta.durationMs,
           you: { uid, rating: meta.players[uid]?.rating ?? 1000 },
           opponent: { uid: opponentId, username: opponent?.username ?? null, rating: opponent?.rating ?? 1000 },

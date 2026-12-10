@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { AuthUser, FollowStatus, GameMode, Profile, SearchUser } from "./types";
+import type { AuthUser, FollowStatus, GameDetails, GameMode, Profile, SearchUser } from "./types";
 
 type Credentials = { email: string; password: string };
 
@@ -20,6 +20,10 @@ export const friendsApi = {
   sendRequest: (sendTo: string) => api<{ sendTo: string }>("/friends/requests", { method: "POST", body: { sendTo } }),
   respond: (sentBy: string, status: Exclude<FollowStatus, "PENDING">) =>
     api<null>("/friends/requests", { method: "PATCH", body: { sentBy, status } }),
+};
+
+export const gamesApi = {
+  get: (id: string) => api<{ game: GameDetails }>(`/games/${encodeURIComponent(id)}`).then((d) => d.game),
 };
 
 export const metaApi = {

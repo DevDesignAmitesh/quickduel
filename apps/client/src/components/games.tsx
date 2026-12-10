@@ -41,7 +41,7 @@ export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => {
 
             return (
               <Link
-                href={`/game/demo/search?mode=${mode.name}`}
+                href={`/game/new/search?mode=${mode.name}`}
                 key={mode.id}
                 className={`relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-xl p-4 sm:aspect-video ${display.bgColor}`}
               >

@@ -1,5 +1,10 @@
 import OnlineSearchPage from "@/pages-x/onlinesearchpage";
 
-export default function onlineSearch() {
-  return <OnlineSearchPage />;
+export default async function onlineSearch({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const { mode } = await searchParams;
+  return <OnlineSearchPage mode={mode ?? "SPRINT_DUEL"} />;
 }

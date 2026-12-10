@@ -67,3 +67,30 @@ export type Profile = {
   recentGames: RecentGame[];
   headToHead: HeadToHead[];
 };
+
+/** LIVE: being played · ENDED: over, not saved yet (no rating change) · FINISHED: saved */
+export type GameStatus = "LIVE" | "ENDED" | "FINISHED";
+
+export type GameDetailsPlayer = {
+  id: string;
+  username: string;
+  correct: number;
+  wrong: number;
+  ratingBefore: number;
+  ratingAfter: number | null;
+  outcome: GameOutcome | null;
+};
+
+export type GameDetails = {
+  id: string;
+  mode: GameModeName;
+  category: GameCategory;
+  durationS: number;
+  status: GameStatus;
+  startedAt: string;
+  endedAt: string | null;
+  endAt: string | null;
+  winnerId: string | null;
+  /** best first */
+  players: GameDetailsPlayer[];
+};

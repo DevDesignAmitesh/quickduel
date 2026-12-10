@@ -101,6 +101,8 @@ export type ServerFrame =
       d: {
         gid: string;
         endAt: number;
+        /** server clock when sent, so clients can correct for skew when counting down to endAt */
+        now: number;
         durationMs: number;
         you: { uid: string; rating: number };
         opponent: { uid: string; username: string | null; rating: number };

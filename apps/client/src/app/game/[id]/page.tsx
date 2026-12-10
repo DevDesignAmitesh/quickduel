@@ -1,14 +1,6 @@
-import { mockGameMe, mockGameOpponent, mockQuestion } from "@/lib/mock";
-import GamePage from "@/pages-x/gamepage";
+import LiveGamePage from "@/pages-x/livegamepage";
 
-export default function game() {
-  return (
-    <GamePage
-      question={mockQuestion}
-      me={mockGameMe}
-      opponent={mockGameOpponent}
-      secondsLeft={42}
-      isTimeUp={false}
-    />
-  );
+export default async function game({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <LiveGamePage id={id} />;
 }

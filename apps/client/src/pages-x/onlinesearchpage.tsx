@@ -1,18 +1,74 @@
 "use client";
 
-import { GrayButton } from "@/components/buttons";
+import { GrayButton, GreenButton } from "@/components/buttons";
 import { Logo } from "@/components/logo";
+import { useRealtime } from "@/providers/realtime-provider";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-const OnlineSearchPage = () => {
+/** Modes the game servers can run today. */
+const LIVE_MODES = new Set(["SPRINT_DUEL"]);
+
+const OnlineSearchPage = ({ mode }: { mode: string }) => {
   const router = useRouter();
+  const { state, client } = useRealtime();
+  const supported = LIVE_MODES.has(mode);
+  const { status, match, error } = state;
+
+  // Join the queue once the socket is open (again after a reconnect: the gateway
+  // cancels a search when its socket drops). Leaving the page cancels it.
+  useEffect(() => {
+    if (!supported || status !== "open") return;
+    client.search();
+    return () => client.cancelSearch();
+  }, [supported, status, client]);
+
+  // Matched (or the gateway resumed a game we were already in): go play.
+  const liveGid = match && !match.end ? match.gid : null;
+  useEffect(() => {
+    if (liveGid) router.replace(`/game/${liveGid}`);
+  }, [liveGid, router]);
+
+  const cancel = () => {
+    client.cancelSearch();
+    router.push("/home");
+  };
+
+  let label = "SEARCHING FOR OPPONENT";
+  if (status === "connecting" || status === "reconnecting") label = "CONNECTING";
+  if (error?.code === "ALREADY_IN_GAME") label = "REJOINING YOUR GAME";
+  if (liveGid) label = "OPPONENT FOUND";
+
+  if (!supported) {
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-neutral-900 px-4 text-center">
+        <p className="font-bebas text-3xl tracking-[0.18em] text-neutral-50">COMING SOON</p>
+        <p className="font-nuni text-sm text-neutral-400">This mode isn&apos;t live yet. Try Sprint Duel.</p>
+        <GrayButton onClick={() => router.push("/home")} label="Back to home" />
+      </div>
+    );
+  }
+
+  if (status === "replaced") {
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-neutral-900 px-4 text-center">
+        <p className="font-bebas text-3xl tracking-[0.18em] text-neutral-50">OPEN SOMEWHERE ELSE</p>
+        <p className="font-nuni text-sm text-neutral-400">Your account connected from another tab or device.</p>
+        <GreenButton onClick={() => client.reconnect()} label="Play here" />
+        <GrayButton onClick={() => router.push("/home")} label="Back to home" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center gap-10 bg-neutral-900 px-4 py-10 sm:gap-16">
       {/* TEXT */}
-      <p className="mb-4 text-center font-nuni text-sm tracking-widest text-neutral-400 sm:mb-6">
-        SEARCHING FOR OPPONENT
-      </p>
+      <div className="mb-4 flex flex-col items-center gap-2 sm:mb-6">
+        <p className="text-center font-nuni text-sm tracking-widest text-neutral-400">{label}</p>
+        {state.online !== null && (
+          <p className="font-nuni text-xs text-neutral-500">{state.online} online</p>
+        )}
+      </div>
       {/* RADAR */}
       <div className="relative flex h-56 w-56 items-center justify-center sm:h-64 sm:w-64">
         {/* grid background */}
@@ -36,10 +92,7 @@ const OnlineSearchPage = () => {
         {/* center logo */}
         <Logo type="header" />
       </div>
-      <GrayButton
-        onClick={() => router.back()}
-        label="Cancel search"
-      />
+      <GrayButton onClick={cancel} label="Cancel search" />
     </div>
   );
 };

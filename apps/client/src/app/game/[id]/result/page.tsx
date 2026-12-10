@@ -1,6 +1,6 @@
-import { mockResultMe, mockResultOpponent } from "@/lib/mock";
-import ResultPage from "@/pages-x/resultpage";
+import GameResultPage from "@/pages-x/gameresultpage";
 
-export default function result() {
-  return <ResultPage me={mockResultMe} opponent={mockResultOpponent} />;
+export default async function result({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <GameResultPage id={id} />;
 }

@@ -2,7 +2,7 @@
 
 import { GreenInput } from "@/components/inputs";
 import type { BodmasQuestion, GamePlayer } from "@/lib/types";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 const OPERATION_SYMBOL: Record<BodmasQuestion["operation"], string> = {
   ADD: "+",
@@ -13,20 +13,70 @@ const OPERATION_SYMBOL: Record<BodmasQuestion["operation"], string> = {
 
 const getInitial = (name: string) => name.charAt(0).toUpperCase();
 
+/** Answer box for one question; remounted (cleared) after every result. */
+const AnswerForm = ({
+  disabled,
+  wrong,
+  onSubmit,
+}: {
+  disabled: boolean;
+  wrong: boolean;
+  onSubmit?: (answer: number) => void;
+}) => {
+  const [answer, setAnswer] = useState("");
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const value = Number(answer.trim());
+    if (answer.trim() === "" || !Number.isFinite(value) || disabled) return;
+    onSubmit?.(value);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex w-full flex-col items-center justify-center gap-4 sm:flex-row">
+      <div className="flex w-full flex-col items-center justify-center gap-3">
+        <GreenInput
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value.replace(/[^0-9-]/g, ""))}
+          placeholder="ENTER ANSWER"
+          type="text"
+          focus
+          disabled={disabled}
+        />
+        <p className={`h-4 font-nuni text-xs ${wrong ? "text-pink-500" : "text-transparent"}`}>
+          Wrong — try again
+        </p>
+      </div>
+      <button
+        type="submit"
+        disabled={disabled}
+        className="flex cursor-pointer items-center justify-center rounded-md bg-neutral-800 px-6 py-2 text-lg text-neutral-300 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
+        aria-label="Submit answer"
+      >
+        ❔
+      </button>
+    </form>
+  );
+};
+
 const GamePage = ({
   question,
   me,
   opponent,
   secondsLeft,
   isTimeUp,
+  onSubmit,
+  feedback,
 }: {
-  question: BodmasQuestion;
+  question: BodmasQuestion | null;
   me: GamePlayer;
-  opponent: GamePlayer;
+  opponent: GamePlayer & { connected?: boolean };
   secondsLeft: number;
   isTimeUp: boolean;
+  onSubmit?: (answer: number) => void;
+  /** result of the last answer to `question`; `seq` is unique per result */
+  feedback?: { ok: boolean; seq: number } | null;
 }) => {
-  const [answer, setAnswer] = useState("");
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-neutral-900 px-4 py-6 sm:px-6">
@@ -88,7 +138,9 @@ const GamePage = ({
                   <p className="truncate text-sm font-medium text-white">
                     {opponent.username}
                   </p>
-                  <p className="text-xs text-neutral-400">{opponent.rating}</p>
+                  <p className="text-xs text-neutral-400">
+                    {opponent.connected === false ? "reconnecting…" : opponent.rating}
+                  </p>
                 </div>
 
                 {/* avatar */}
@@ -112,30 +164,28 @@ const GamePage = ({
           {/* content */}
           <div className="z-10 flex h-full w-full items-center justify-center px-4 text-2xl font-semibold text-neutral-50 sm:text-3xl">
             <div className="flex justify-center items-end gap-2">
-              <p>{OPERATION_SYMBOL[question.operation]}</p>
-              <div className="flex flex-col">
-                <p>{question.operand1}</p>
-                <p>{question.operand2}</p>
-              </div>
+              {question ? (
+                <>
+                  <p>{OPERATION_SYMBOL[question.operation]}</p>
+                  <div className="flex flex-col text-right">
+                    <p>{question.operand1}</p>
+                    <p>{question.operand2}</p>
+                  </div>
+                </>
+              ) : (
+                <p className="text-base text-neutral-500">…</p>
+              )}
             </div>
           </div>
         </div>
 
         {/* submit area */}
-        <div className="flex w-full flex-col items-center justify-center gap-4 sm:flex-row">
-          <div className="flex w-full justify-center items-center">
-            <GreenInput
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder="ENTER ANSWER"
-              focus
-              disabled={isTimeUp}
-            />
-          </div>
-          <div className="flex items-center justify-center rounded-md bg-neutral-800 px-6 py-2 text-lg text-neutral-300 transition-all duration-200">
-            ❔
-          </div>
-        </div>
+        <AnswerForm
+          key={`${question?.id ?? "none"}-${feedback?.seq ?? 0}`}
+          disabled={isTimeUp || !question}
+          wrong={feedback?.ok === false}
+          onSubmit={onSubmit}
+        />
       </div>
     </div>
   );

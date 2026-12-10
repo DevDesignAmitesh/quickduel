@@ -1,25 +1,51 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { GreenButton } from "./buttons";
+import { GrayButton, GreenButton } from "./buttons";
 import { useRouter } from "next/navigation";
+
+type CardPlayer = {
+  name: string;
+  score: number;
+  correct: number;
+  wrong: number;
+  /** null/undefined: not known yet (game not saved) */
+  outcome?: "WIN" | "LOSS" | "DRAW" | null;
+  ratingBefore?: number;
+  ratingAfter?: number | null;
+};
+
+const TITLE = {
+  WIN: { text: "VICTORY", color: "text-green-400" },
+  LOSS: { text: "DEFEAT", color: "text-pink-500" },
+  DRAW: { text: "DRAW", color: "text-neutral-200" },
+} as const;
+
+/** "1000 → 1016 (+16)", or a placeholder until the worker has saved the game. */
+const RatingChange = ({ player }: { player: CardPlayer }) => {
+  if (player.ratingBefore === undefined) return null;
+  if (player.ratingAfter === null || player.ratingAfter === undefined) {
+    return <p className="font-nuni text-xs text-neutral-500">rating updating…</p>;
+  }
+  const delta = player.ratingAfter - player.ratingBefore;
+  const color = delta > 0 ? "text-green-400" : delta < 0 ? "text-pink-500" : "text-neutral-400";
+  return (
+    <p className="font-nuni text-xs text-neutral-400">
+      {player.ratingBefore} → {player.ratingAfter}{" "}
+      <span className={color}>({delta >= 0 ? "+" : ""}{delta})</span>
+    </p>
+  );
+};
 
 export const ResultCard = ({
   me,
   opponent,
+  playAgainHref,
 }: {
-  me: {
-    name: string;
-    score: number;
-    correct: number;
-    wrong: number;
-  };
-  opponent: {
-    name: string;
-    score: number;
-    correct: number;
-    wrong: number;
-  };
+  me: CardPlayer;
+  opponent: CardPlayer;
+  /** shows a "Play again" button */
+  playAgainHref?: string;
 }) => {
   const getInitial = useCallback(
     (name: string) => name.charAt(0).toUpperCase(),
@@ -40,11 +66,15 @@ export const ResultCard = ({
       <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-neutral-700 bg-linear-to-br from-neutral-900 to-neutral-800 p-4 sm:p-6">
         {/* TITLE */}
         <div className="text-center mb-6">
-          <h1
-            className={`font-bebas text-5xl font-bold tracking-widest sm:text-6xl ${me.correct >= opponent.correct ? "text-green-400" : "text-pink-500"}`}
-          >
-            {me.correct >= opponent.correct ? "VICTORY" : "DEFEAT"}
-          </h1>
+          {me.outcome ? (
+            <h1 className={`font-bebas text-5xl font-bold tracking-widest sm:text-6xl ${TITLE[me.outcome].color}`}>
+              {TITLE[me.outcome].text}
+            </h1>
+          ) : (
+            <h1 className="font-bebas text-5xl font-bold tracking-widest text-neutral-300 sm:text-6xl">
+              GAME OVER
+            </h1>
+          )}
         </div>
 
         {/* SCORE */}
@@ -64,6 +94,7 @@ export const ResultCard = ({
               </div>
               <span className="max-w-28 truncate text-sm sm:max-w-none">{me.name}</span>
             </div>
+            <RatingChange player={me} />
           </div>
 
           {/* PLAYER 2 */}
@@ -74,6 +105,7 @@ export const ResultCard = ({
               </div>
               <span className="max-w-28 truncate text-sm sm:max-w-none">{opponent.name}</span>
             </div>
+            <RatingChange player={opponent} />
           </div>
         </div>
 
@@ -125,11 +157,11 @@ export const ResultCard = ({
         </div>
 
         {/* HOME BUTTON */}
-        <div className="w-full py-6 text-center">
-          <GreenButton
-            onClick={() => router.push("/home")}
-            label="Back to home"
-          />
+        <div className="flex w-full flex-col items-center gap-4 py-6 sm:flex-row sm:justify-center">
+          {playAgainHref && (
+            <GreenButton onClick={() => router.push(playAgainHref)} label="Play again" />
+          )}
+          <GrayButton onClick={() => router.push("/home")} label="Back to home" />
         </div>
       </div>
     </div>

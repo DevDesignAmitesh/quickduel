@@ -61,4 +61,8 @@ export type PlayerResult = {
   name: string;
   correct: number;
   wrong: number;
+  /** from GET /games/:id; null while the game hasn't been saved yet */
+  outcome?: "WIN" | "LOSS" | "DRAW" | null;
+  ratingBefore?: number;
+  ratingAfter?: number | null;
 };

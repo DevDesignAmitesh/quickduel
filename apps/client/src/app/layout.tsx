@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/providers/auth-provider";
+import { RealtimeProvider } from "@/providers/realtime-provider";
 
 const bebasFont = Bebas_Neue({
   variable: "--font-bebas",
@@ -31,7 +32,9 @@ export default function RootLayout({
       <body
         className={`${bebasFont.variable} ${nuniFont.variable} antialiased custom-scrollbar`}
       >
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <RealtimeProvider>{children}</RealtimeProvider>
+        </AuthProvider>
       </body>
     </html>
   );
