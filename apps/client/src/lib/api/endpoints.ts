@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { AuthUser, FollowStatus, GameDetails, GameMode, Profile, SearchUser } from "./types";
+import type { AuthUser, FollowStatus, FriendsList, GameDetails, GameMode, Profile, SearchUser } from "./types";
 
 type Credentials = { email: string; password: string };
 
@@ -15,6 +15,7 @@ export const profileApi = {
 };
 
 export const friendsApi = {
+  list: () => api<FriendsList>("/friends"),
   search: (q: string) =>
     api<{ users: SearchUser[] }>(`/friends/search?q=${encodeURIComponent(q)}`).then((d) => d.users),
   sendRequest: (sendTo: string) => api<{ sendTo: string }>("/friends/requests", { method: "POST", body: { sendTo } }),

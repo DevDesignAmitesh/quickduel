@@ -1,7 +1,8 @@
 "use client";
 
-import { GrayButton, GreenButton } from "@/components/buttons";
+import { Button, ButtonLink } from "@/components/buttons";
 import { LoadingScreen } from "@/components/loadingScreen";
+import { StatusScreen } from "@/components/statusscreen";
 import { ApiError } from "@/lib/api/client";
 import { gamesApi } from "@/lib/api/endpoints";
 import type { BodmasQuestion } from "@/lib/types";
@@ -28,14 +29,6 @@ const toBodmas = (q: ClientQuestion): BodmasQuestion => ({
 
 /** Why there is no live match for this id on our socket. */
 type Fallback = "rejoining" | "in-progress" | "not-found" | "error";
-
-const Message = ({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) => (
-  <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-neutral-900 px-4 text-center">
-    <p className="font-bebas text-3xl tracking-[0.18em] text-neutral-50">{title}</p>
-    <p className="font-nuni text-sm text-neutral-400">{text}</p>
-    {children}
-  </div>
-);
 
 /** The live duel: state comes from the gateway socket, answers go back through it. */
 const LiveGamePage = ({ id }: { id: string }) => {
@@ -83,30 +76,36 @@ const LiveGamePage = ({ id }: { id: string }) => {
 
   if (state.status === "replaced") {
     return (
-      <Message title="OPEN SOMEWHERE ELSE" text="Your account connected from another tab or device.">
-        <GreenButton onClick={() => client.reconnect()} label="Play here" />
-      </Message>
+      <StatusScreen title="Open somewhere else" text="Your account connected from another tab or device.">
+        <Button onClick={() => client.reconnect()}>Play here</Button>
+      </StatusScreen>
     );
   }
 
   if (!match) {
     if (fallback === "not-found")
       return (
-        <Message title="GAME NOT FOUND" text="This game doesn't exist or has expired.">
-          <GrayButton onClick={() => router.push("/home")} label="Back to home" />
-        </Message>
+        <StatusScreen title="Game not found" text="This game doesn't exist or has expired.">
+          <ButtonLink href="/home" variant="secondary">
+            Back to home
+          </ButtonLink>
+        </StatusScreen>
       );
     if (fallback === "in-progress")
       return (
-        <Message title="GAME IN PROGRESS" text="Watching other players' games isn't supported yet.">
-          <GrayButton onClick={() => router.push("/home")} label="Back to home" />
-        </Message>
+        <StatusScreen title="Game in progress" text="Watching other players' games isn't supported yet.">
+          <ButtonLink href="/home" variant="secondary">
+            Back to home
+          </ButtonLink>
+        </StatusScreen>
       );
     if (fallback === "error")
       return (
-        <Message title="SOMETHING WENT WRONG" text="Couldn't load this game.">
-          <GrayButton onClick={() => router.push("/home")} label="Back to home" />
-        </Message>
+        <StatusScreen title="Something went wrong" text="Couldn't load this game.">
+          <ButtonLink href="/home" variant="secondary">
+            Back to home
+          </ButtonLink>
+        </StatusScreen>
       );
     return <LoadingScreen label={state.status === "open" ? "Joining game" : "Connecting"} />;
   }

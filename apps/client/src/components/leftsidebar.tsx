@@ -1,40 +1,34 @@
 "use client";
 
-import { sidebarData } from "@/lib/data";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { sidebarData } from "@/lib/data";
+import { useAuth } from "@/providers/auth-provider";
 
 export const LeftSideBar = () => {
-  const pathName = usePathname();
+  const pathname = usePathname();
+  const { user } = useAuth();
 
   return (
-    <div className="lg:relative fixed bottom-0 w-full order-3 border-t border-neutral-700 bg-neutral-900 px-3 py-3 lg:order-none lg:w-44 lg:shrink-0 lg:border-t-0 lg:border-r lg:p-4">
-      <div className="flex justify-between lg:justify-start gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
-      {sidebarData.map((item) => {
-        const IconComponent = item.icon;
-
-        return (
-          <Link
-            href={item.href}
-            key={item.href}
-            className={`flex shrink-0 items-center gap-2 rounded-lg transition-colors duration-200 lg:w-full ${
-              pathName === item.href
-                ? "border border-[#A9F99E] px-3 py-2.5 text-[#A9F99E] lg:px-4 lg:py-3.5"
-                : "p-3 text-neutral-300 lg:p-4"
-            }`}
-          >
-            <IconComponent />
-            <p
-              className={`whitespace-nowrap text-xs capitalize font-nuni tracking-wide ${
-                pathName === item.href ? "text-[#A9F99E]" : "text-neutral-400"
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-cream px-3 py-2 lg:static lg:w-48 lg:shrink-0 lg:border-t-0 lg:border-r-[3px] lg:bg-transparent lg:p-4">
+      <div className="flex justify-around gap-2 lg:flex-col lg:justify-start">
+        {sidebarData.map(({ label, href, icon: Icon }) => {
+          const to = href.replace("{me}", encodeURIComponent(user?.username ?? ""));
+          const active = pathname === to || pathname.startsWith(`${to}/`);
+          return (
+            <Link
+              key={href}
+              href={to}
+              className={`flex items-center gap-2.5 rounded-brut-sm border-2 px-3 py-2.5 text-sm font-bold transition-colors ${
+                active ? "border-ink bg-brand-yellow shadow-brut-sm" : "border-transparent hover:border-ink hover:bg-paper"
               }`}
             >
-              {item.label}
-            </p>
-          </Link>
-        );
-      })}
+              <Icon />
+              {label}
+            </Link>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 };

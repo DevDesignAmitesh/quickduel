@@ -28,13 +28,15 @@ export type MatchView = {
 export type RealtimeState = {
   status: ConnectionStatus;
   online: number | null;
+  /** a sample of online usernames (may include you) */
+  onlineUsers: string[];
   searching: boolean;
   match: MatchView | null;
   /** last ERROR frame; `seq` changes every time */
   error: { code: ErrorCode; gid?: string; seq: number } | null;
 };
 
-const INITIAL: RealtimeState = { status: "idle", online: null, searching: false, match: null, error: null };
+const INITIAL: RealtimeState = { status: "idle", online: null, onlineUsers: [], searching: false, match: null, error: null };
 const MAX_BACKOFF_MS = 10_000;
 
 /**
@@ -174,7 +176,7 @@ export class RealtimeClient {
   private handle(f: ServerFrame) {
     switch (f.t) {
       case "ONLINE":
-        this.set({ online: f.d.count });
+        this.set({ online: f.d.count, onlineUsers: f.d.users ?? [] });
         return;
       case "MM_SEARCHING":
         this.set({ searching: true });

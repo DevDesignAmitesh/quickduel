@@ -28,4 +28,24 @@ export const followRepo = {
     prisma.follow.count({
       where: { status: "ACCEPTED", OR: [{ senderId: userId }, { receiverId: userId }] },
     }),
+
+  /** Accepted friendships in either direction, with both users' public fields. */
+  listAccepted: (userId: string) =>
+    prisma.follow.findMany({
+      where: { status: "ACCEPTED", OR: [{ senderId: userId }, { receiverId: userId }] },
+      select: {
+        createdAt: true,
+        sender: { select: { id: true, username: true } },
+        receiver: { select: { id: true, username: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+
+  /** Pending requests sent to `userId`, newest first. */
+  listIncomingPending: (userId: string) =>
+    prisma.follow.findMany({
+      where: { receiverId: userId, status: "PENDING" },
+      select: { createdAt: true, sender: { select: { id: true, username: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
 };

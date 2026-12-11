@@ -129,11 +129,11 @@ describe("NodeRegistry", () => {
   const redis = RedisManager.getInstance().client;
 
   test("registers with a TTL and deregisters", async () => {
-    const registry = new NodeRegistry(NODE_ID, 1234, () => 7);
+    const registry = new NodeRegistry(NODE_ID, 1234, { size: 7, usernames: () => ["ann", "ben"] });
     await registry.register();
     try {
       const record = JSON.parse((await redis.get(gatewayKeys.node(NODE_ID)))!);
-      expect(record).toMatchObject({ nodeId: NODE_ID, port: 1234, connections: 7 });
+      expect(record).toMatchObject({ nodeId: NODE_ID, port: 1234, connections: 7, users: ["ann", "ben"] });
       expect(await redis.ttl(gatewayKeys.node(NODE_ID))).toBeGreaterThan(0);
       expect(await redis.sismember(gatewayKeys.nodes(), NODE_ID)).toBe(1);
     } finally {

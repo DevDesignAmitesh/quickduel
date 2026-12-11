@@ -14,6 +14,12 @@ export type AuthUser = {
 
 export type SearchUser = { id: string; username: string };
 
+/** GET /friends */
+export type FriendsList = {
+  friends: (SearchUser & { since: string })[];
+  incoming: (SearchUser & { sentAt: string })[];
+};
+
 export type GameMode = {
   id: string;
   name: GameModeName;

@@ -1,7 +1,8 @@
 "use client";
 
-import { GrayButton } from "@/components/buttons";
+import { ButtonLink } from "@/components/buttons";
 import { LoadingScreen } from "@/components/loadingScreen";
+import { StatusScreen } from "@/components/statusscreen";
 import { useApi } from "@/hooks/useApi";
 import { gamesApi } from "@/lib/api/endpoints";
 import type { GameDetailsPlayer } from "@/lib/api/types";
@@ -58,13 +59,11 @@ const GameResultPage = ({ id }: { id: string }) => {
 
   if (error && !game) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-neutral-900 px-4 text-center">
-        <p className="font-bebas text-3xl tracking-[0.18em] text-neutral-50">
-          {error.status === 404 ? "GAME NOT FOUND" : "SOMETHING WENT WRONG"}
-        </p>
-        <p className="font-nuni text-sm text-neutral-400">{error.message}</p>
-        <GrayButton onClick={() => router.push("/home")} label="Back to home" />
-      </div>
+      <StatusScreen title={error.status === 404 ? "Game not found" : "Something went wrong"} text={error.message}>
+        <ButtonLink href="/home" variant="secondary">
+          Back to home
+        </ButtonLink>
+      </StatusScreen>
     );
   }
   if (!game || game.players.length < 2) return <LoadingScreen label="Loading result" />;

@@ -1,65 +1,56 @@
-import Image from "next/image";
-import { GrayButton, GreenButton } from "./buttons";
-import { MdOutlineMail } from "react-icons/md";
-import { GreenInput } from "./inputs";
-import { FaLock } from "react-icons/fa";
-import { popupType } from "@/lib/types";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+"use client";
+
 import { Validator } from "@repo/validators";
+import { useState } from "react";
+import { FaLock } from "react-icons/fa";
+import { IoClose } from "react-icons/io5";
+import { MdOutlineMail } from "react-icons/md";
+import type { AuthMode } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
+import { Button } from "./buttons";
+import { Input } from "./inputs";
 
 const validator = Validator.getInstance();
 
-interface PopupScreenProps {
-  type: popupType;
-  onClick: () => void;
-  handleAuthState: (val: popupType) => void;
+interface AuthModalProps {
+  mode: AuthMode;
+  onClose: () => void;
+  onModeChange: (mode: AuthMode) => void;
+  /** after a successful sign in / sign up */
+  onSuccess: () => void;
 }
 
-export const PopupScreen = ({
-  type,
-  onClick,
-  handleAuthState,
-}: PopupScreenProps) => {
-  const router = useRouter();
-
+export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalProps) => {
   const { login, register } = useAuth();
-
-  const [formdata, setFormdata] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const isLogin = mode === "login";
 
-  const handleChange = (val: string, index: keyof typeof formdata) => {
+  const change = (key: keyof typeof form, value: string) => {
     setError(null);
-    setFormdata((prev) => ({
-      ...prev,
-      [index]: val,
-    }));
+    setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const switchMode = (next: popupType) => {
+  const switchMode = () => {
     setError(null);
-    handleAuthState(next);
+    onModeChange(isLogin ? "signup" : "login");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isLogin = type === "login-action";
-
     // Same zod rules as the server, so most mistakes never leave the browser.
     const schema = isLogin ? validator.schemas.auth.login : validator.schemas.auth.register;
-    const result = validator.validate(schema, formdata);
+    const result = validator.validate(schema, form);
     if (!result.success) {
       setError(result.message);
       return;
     }
-
     setSubmitting(true);
     try {
       if (isLogin) await login(result.data.email, result.data.password);
       else await register(result.data.email, result.data.password);
-      router.push("/home");
+      onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setSubmitting(false);
@@ -67,139 +58,56 @@ export const PopupScreen = ({
   };
 
   return (
-    <div
-      onClick={onClick}
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-center items-center px-4"
-    >
-      {type === "play" && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md sm:max-w-lg
-          rounded-3xl bg-neutral-800
-          px-6 sm:px-10 py-8 sm:py-10"
-        >
-          <h1
-            className="text-neutral-50 
-            text-3xl sm:text-4xl md:text-5xl
-            font-bebas font-bold uppercase text-center"
-          >
-            matiks on browser
-          </h1>
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-4">
+      <form
+        onSubmit={submit}
+        noValidate
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex w-full max-w-md flex-col gap-5 rounded-brut-lg border-[3px] border-ink bg-paper p-6 shadow-brut-lg sm:p-8"
+      >
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 cursor-pointer">
+          <IoClose size={24} />
+        </button>
 
-          <p
-            className="text-neutral-300 font-semibold 
-            mt-4 text-xs sm:text-sm text-center font-nuni"
-          >
-            OUR BEST EXPERIENCE IS ON MOBILE
-          </p>
-
-          <div className="flex flex-col justify-center items-center gap-4 mt-8">
-            <GreenButton
-              label="GET STARTED"
-              onClick={() => switchMode("signup-action")}
-            />
-            <GrayButton
-              label="ALREADY HAVE AN ACCOUNT"
-              onClick={() => switchMode("login-action")}
-            />
-          </div>
+        <div>
+          <h2 className="font-display text-3xl">{isLogin ? "Welcome back" : "Create account"}</h2>
+          <p className="mt-1 text-sm text-ink/70">{isLogin ? "Sign in to keep playing." : "Pick a password and start a duel."}</p>
         </div>
-      )}
 
-      {type === "download" && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md sm:max-w-lg
-          rounded-3xl bg-neutral-800
-          px-6 sm:px-10 py-8 sm:py-10
-          flex flex-col items-center gap-6"
-        >
-          <h1
-            className="text-neutral-50 
-            text-3xl sm:text-4xl md:text-5xl
-            font-bebas font-bold uppercase text-center"
-          >
-            matiks on browser
-          </h1>
-
-          <Image
-            src="/surprise-qr.png"
-            alt="qr"
-            width={200}
-            height={200}
-            className="w-40 sm:w-48 md:w-52 h-auto"
-          />
-
-          <p
-            className="text-neutral-300 font-semibold 
-            text-xs sm:text-sm text-center font-nuni uppercase"
-          >
-            Scan QR code with your phone camera
-          </p>
-        </div>
-      )}
-
-      {(type === "login-action" || type === "signup-action") && (
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md sm:max-w-lg
-          rounded-3xl bg-neutral-800
-          px-6 sm:px-10 py-8 sm:py-10
-          flex flex-col items-center gap-6"
-        >
-          <div className="flex flex-col justify-center items-center gap-4 w-full">
-            <h1
-              className="text-neutral-50 
-            text-3xl sm:text-4xl md:text-5xl
-            font-bebas font-bold uppercase text-center"
-            >
-              {type === "login-action" ? "login" : "create account"}
-            </h1>
-          </div>
-
-          <div className="flex flex-col justify-center items-center gap-4 w-full">
-            <GreenInput
-              value={formdata.email}
-              onChange={(e) => handleChange(e.target.value, "email")}
-              placeholder="Email"
-              type="email"
-              disabled={submitting}
-              icon={<MdOutlineMail fill="#B1FA63" size={20} />}
-            />
-            <GreenInput
-              value={formdata.password}
-              onChange={(e) => handleChange(e.target.value, "password")}
-              placeholder={type === "signup-action" ? "Password (8+ characters)" : "Password"}
-              type="password"
-              focus={false}
-              disabled={submitting}
-              icon={<FaLock fill="#B1FA63" size={20} />}
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="font-nuni text-sm text-red-400 text-center">
-              {error}
-            </p>
-          )}
-
-          <GrayButton
-            type="submit"
+        <div className="flex flex-col gap-3">
+          <Input
+            value={form.email}
+            onChange={(e) => change("email", e.target.value)}
+            placeholder="Email"
+            type="email"
+            autoFocus
             disabled={submitting}
-            label={submitting ? "Please wait..." : "Submit"}
+            icon={<MdOutlineMail size={20} />}
           />
+          <Input
+            value={form.password}
+            onChange={(e) => change("password", e.target.value)}
+            placeholder={isLogin ? "Password" : "Password (8+ characters)"}
+            type="password"
+            disabled={submitting}
+            icon={<FaLock size={16} />}
+          />
+        </div>
 
-          <button
-            type="button"
-            onClick={() => switchMode(type === "login-action" ? "signup-action" : "login-action")}
-            className="font-nuni text-xs text-neutral-400 hover:text-neutral-200 cursor-pointer"
-          >
-            {type === "login-action" ? "New here? Create an account" : "Already have an account? Login"}
-          </button>
-        </form>
-      )}
+        {error && (
+          <p role="alert" className="rounded-brut-sm border-2 border-ink bg-brand-pink/30 px-3 py-2 text-sm font-medium">
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" disabled={submitting} className="w-full">
+          {submitting ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
+        </Button>
+
+        <button type="button" onClick={switchMode} className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+          {isLogin ? "New here? Create an account" : "Already have an account? Sign in"}
+        </button>
+      </form>
     </div>
   );
 };

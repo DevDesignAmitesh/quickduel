@@ -1,4 +1,6 @@
 import { gatewayKeys, gatewayTtl, Heartbeat, RedisManager } from "@repo/redis";
+import { ONLINE_SAMPLE } from "@repo/validators";
+import type { UserManager } from "./users.ts";
 
 /**
  * Registers this gateway node in Redis and keeps it alive with heartbeats.
@@ -8,14 +10,15 @@ import { gatewayKeys, gatewayTtl, Heartbeat, RedisManager } from "@repo/redis";
 export class NodeRegistry {
   private readonly heartbeat: Heartbeat;
 
-  constructor(nodeId: string, port: number, connections: () => number, redis = RedisManager.getInstance().client) {
+  constructor(nodeId: string, port: number, users: Pick<UserManager, "size" | "usernames">, redis = RedisManager.getInstance().client) {
     this.heartbeat = new Heartbeat({
       key: gatewayKeys.node(nodeId),
       setKey: gatewayKeys.nodes(),
       nodeId,
       ttlSeconds: gatewayTtl.node,
       intervalMs: gatewayTtl.heartbeat * 1000,
-      record: () => ({ port, connections: connections() }),
+      // `users`: a sample of usernames, merged by every gateway into the ONLINE frame
+      record: () => ({ port, connections: users.size, users: users.usernames(ONLINE_SAMPLE) }),
       redis,
     });
   }

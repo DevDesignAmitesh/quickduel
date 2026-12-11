@@ -5,7 +5,7 @@ import { NodeRegistry } from "./registry.ts";
 import { createGatewayServer } from "./server.ts";
 
 const gateway = createGatewayServer(env.NODE_ID);
-const registry = new NodeRegistry(env.NODE_ID, env.PORT, () => gateway.users.size);
+const registry = new NodeRegistry(env.NODE_ID, env.PORT, gateway.users);
 
 gateway.server.listen(env.PORT, async () => {
   try {

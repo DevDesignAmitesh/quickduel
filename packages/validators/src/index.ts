@@ -8,6 +8,7 @@ export {
   gameServerMessageSchema,
   gatewayMessageSchema,
   message,
+  ONLINE_SAMPLE,
   parseMessage,
   persistGameJobSchema,
   PERSIST_GAME_QUEUE,

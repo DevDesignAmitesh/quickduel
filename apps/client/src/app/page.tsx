@@ -1,5 +1,11 @@
+import { Suspense } from "react";
 import LandingPage from "@/pages-x/landingpage";
 
 export default function Home() {
-  return <LandingPage />;
+  // LandingPage reads ?redirect= (useSearchParams needs a Suspense boundary).
+  return (
+    <Suspense>
+      <LandingPage />
+    </Suspense>
+  );
 }

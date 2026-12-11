@@ -1,5 +1,6 @@
-import SearchFriendsPage from "@/pages-x/searchfriends";
+import { redirect } from "next/navigation";
 
-export default function search() {
-  return <SearchFriendsPage />;
+/** Player search moved to the friends page. */
+export default function SearchMathletes() {
+  redirect("/friends");
 }

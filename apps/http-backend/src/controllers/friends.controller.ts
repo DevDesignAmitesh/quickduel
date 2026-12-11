@@ -5,6 +5,10 @@ import { currentUserId } from "../middlewares/auth.ts";
 import { friendsService } from "../services/friends.service.ts";
 
 export const friendsController = {
+  async list(req: Request, res: Response) {
+    sendSuccess(res, "friends found", await friendsService.list(currentUserId(req)));
+  },
+
   async sendRequest(req: Request, res: Response) {
     const { sendTo } = parse(schemas.friends.sendRequest, req.body);
     await friendsService.sendRequest(currentUserId(req), sendTo);

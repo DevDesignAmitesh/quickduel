@@ -127,7 +127,7 @@ describe("protocol", () => {
   });
 
   test("frame() puts t first (the gateway peeks at it)", () => {
-    expect(frame("ONLINE", { count: 3 })).toBe('{"t":"ONLINE","d":{"count":3}}');
+    expect(frame("ONLINE", { count: 3, users: ["a"] })).toBe('{"t":"ONLINE","d":{"count":3,"users":["a"]}}');
   });
 
   test("gameIdFromState", () => {

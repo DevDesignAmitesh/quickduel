@@ -8,14 +8,15 @@ import {
   rtChannels,
   rtKeys,
   rtScripts,
+  nodeRecords,
   rtTtl,
-  sumNodeField,
 } from "@repo/redis";
 import {
   clientMessageSchema,
   frame,
   gatewayMessageSchema,
   message,
+  ONLINE_SAMPLE,
   parseMessage,
   type ClientMessage,
   type GameServerMessage,
@@ -96,6 +97,18 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   let onlineTimer: ReturnType<typeof setInterval> | null = null;
   /** users on the other gateways, as of the last online tick */
   let otherNodesOnline = 0;
+  /** usernames sampled from the other gateways' heartbeats, as of the last online tick */
+  let otherNodesUsers: string[] = [];
+
+  /** ONLINE frame: live local users first, then the other nodes' samples; deduped and capped. */
+  function onlineFrame(): string {
+    const names = new Set(users.usernames(ONLINE_SAMPLE));
+    for (const name of otherNodesUsers) {
+      if (names.size >= ONLINE_SAMPLE) break;
+      names.add(name);
+    }
+    return frame("ONLINE", { count: otherNodesOnline + users.size, users: [...names] });
+  }
 
   // ---------- per-user serial queue ----------
   // Connect, messages and disconnect of one user run in order on this node,
@@ -135,7 +148,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
       await redis.publish(rtChannels.gateway(prevNode), message<GatewayMessage>("KICK", { uid: userId }));
     }
 
-    send(ws, frame("ONLINE", { count: otherNodesOnline + users.size }));
+    send(ws, onlineFrame());
     if (users.get(userId)?.ws !== ws) return; // already replaced
 
     const gid = gameIdFromState(state);
@@ -312,13 +325,22 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   }, pingIntervalMs);
 
   /**
-   * Online count = connections in the other gateways' heartbeat records + ours, live.
+   * Online count (and username sample) = the other gateways' heartbeat records + ours, live.
    * A crashed gateway drops out when its node key expires (≤ 15 s), so the count
    * can't drift the way an INCR/DECR counter does.
    */
   async function broadcastOnline() {
-    otherNodesOnline = await sumNodeField(redis, gatewayKeys.nodes(), gatewayKeys.node, "connections", [nodeId]);
-    const data = frame("ONLINE", { count: otherNodesOnline + users.size });
+    const records = await nodeRecords(redis, gatewayKeys.nodes(), gatewayKeys.node, [nodeId]);
+    let count = 0;
+    const names: string[] = [];
+    for (const r of records) {
+      const n = Number(r.connections);
+      if (Number.isFinite(n)) count += n;
+      if (Array.isArray(r.users)) for (const u of r.users) if (typeof u === "string") names.push(u);
+    }
+    otherNodesOnline = count;
+    otherNodesUsers = names;
+    const data = onlineFrame();
     for (const user of users.all()) send(user.ws, data);
   }
 

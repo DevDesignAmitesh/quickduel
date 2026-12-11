@@ -40,6 +40,16 @@ export class UserManager {
     return this.users.size;
   }
 
+  /** Up to `limit` usernames of users connected here. */
+  usernames(limit: number): string[] {
+    const out: string[] = [];
+    for (const u of this.users.values()) {
+      if (out.length >= limit) break;
+      out.push(u.username);
+    }
+    return out;
+  }
+
   all(): IterableIterator<ConnectedUser> {
     return this.users.values();
   }

@@ -1,17 +1,17 @@
 "use client";
 
-import { GreenInput } from "@/components/inputs";
+import { Avatar } from "@/components/avatar";
+import { Button } from "@/components/buttons";
+import { Input } from "@/components/inputs";
 import type { BodmasQuestion, GamePlayer } from "@/lib/types";
 import { useState, type FormEvent } from "react";
 
 const OPERATION_SYMBOL: Record<BodmasQuestion["operation"], string> = {
   ADD: "+",
-  SUB: "-",
+  SUB: "−",
   MUL: "×",
   DIV: "÷",
 };
-
-const getInitial = (name: string) => name.charAt(0).toUpperCase();
 
 /** Answer box for one question; remounted (cleared) after every result. */
 const AnswerForm = ({
@@ -33,31 +33,36 @@ const AnswerForm = ({
   };
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col items-center justify-center gap-4 sm:flex-row">
-      <div className="flex w-full flex-col items-center justify-center gap-3">
-        <GreenInput
+    <form onSubmit={submit} className="flex w-full flex-col gap-2">
+      <div className="flex gap-3">
+        <Input
           value={answer}
           onChange={(e) => setAnswer(e.target.value.replace(/[^0-9-]/g, ""))}
-          placeholder="ENTER ANSWER"
-          type="text"
-          focus
+          placeholder="Your answer"
+          inputMode="numeric"
+          autoFocus
+          big
           disabled={disabled}
         />
-        <p className={`h-4 font-nuni text-xs ${wrong ? "text-pink-500" : "text-transparent"}`}>
-          Wrong — try again
-        </p>
+        <Button type="submit" disabled={disabled} className="h-16! px-8!">
+          Go
+        </Button>
       </div>
-      <button
-        type="submit"
-        disabled={disabled}
-        className="flex cursor-pointer items-center justify-center rounded-md bg-neutral-800 px-6 py-2 text-lg text-neutral-300 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60"
-        aria-label="Submit answer"
-      >
-        ❔
-      </button>
+      <p className={`h-5 text-center text-sm font-bold ${wrong ? "text-brand-pink" : "text-transparent"}`}>Wrong — try again</p>
     </form>
   );
 };
+
+const PlayerCard = ({ player, align, note }: { player: GamePlayer; align: "left" | "right"; note?: string }) => (
+  <div className={`flex min-w-0 flex-1 items-center gap-3 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
+    <Avatar name={player.username} />
+    <div className="min-w-0">
+      <p className="truncate text-sm font-bold">{player.username}</p>
+      <p className="font-mono text-xs text-ink/60">{note ?? player.rating}</p>
+    </div>
+    <p className="mx-1 font-mono text-3xl font-bold">{player.score}</p>
+  </div>
+);
 
 const GamePage = ({
   question,
@@ -76,119 +81,54 @@ const GamePage = ({
   onSubmit?: (answer: number) => void;
   /** result of the last answer to `question`; `seq` is unique per result */
   feedback?: { ok: boolean; seq: number } | null;
-}) => {
-
-  return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-neutral-900 px-4 py-6 sm:px-6">
-      {isTimeUp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
-          <div className="relative flex max-w-md flex-col items-center justify-center text-center">
-            <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(177,250,99,0.28)_0%,rgba(177,250,99,0.12)_30%,rgba(0,0,0,0)_72%)] blur-md" />
-            <div className="relative rounded-3xl border border-neutral-700 bg-neutral-900/70 px-6 py-8">
-              <div className="mx-auto mb-5 h-20 w-20 rounded-full border border-[#B1FA63]/35 bg-[radial-gradient(circle,rgba(177,250,99,0.35)_0%,rgba(177,250,99,0.12)_45%,rgba(0,0,0,0)_100%)]" />
-              <p className="font-bebas text-3xl tracking-[0.18em] text-neutral-50 uppercase">
-                Game Finished
-              </p>
-              <p className="mt-3 font-nuni text-sm text-neutral-300 sm:text-base">
-                Waiting for the server to calculate score
-              </p>
-            </div>
-          </div>
+}) => (
+  <div className="flex min-h-screen w-full justify-center bg-grid px-4 py-6">
+    {isTimeUp && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-4">
+        <div className="rounded-brut-lg border-[3px] border-ink bg-brand-yellow px-8 py-10 text-center shadow-brut-lg">
+          <p className="font-display text-4xl">Time&apos;s up!</p>
+          <p className="mt-2 font-medium">Counting the score…</p>
         </div>
-      )}
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-2xl flex-col justify-between gap-6">
-        {/* header */}
-        <div className="flex w-full items-center justify-center">
-          <div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/60 px-4 py-4 sm:px-6">
-            {/* LEFT PLAYER */}
-            <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-3 sm:items-center">
-              <div className="flex min-w-0 items-center justify-center gap-2">
-                {/* avatar */}
-                <div className="w-10 h-10 rounded-md bg-purple-600 flex items-center justify-center text-white font-semibold">
-                  {getInitial(me.username)}
-                </div>
-
-                {/* name + rating */}
-                <div className="min-w-0 flex flex-col leading-tight">
-                  <p className="truncate text-sm font-medium text-white">
-                    {me.username}
-                  </p>
-                  <p className="text-xs text-neutral-400">{me.rating}</p>
-                </div>
-              </div>
-
-              {/* score */}
-              <div className="flex justify-center items-center px-6 py-1 rounded-md bg-neutral-800 text-white text-sm">
-                <p>{me.score}</p>
-              </div>
-            </div>
-
-            {/* CENTER TIMER */}
-            <div className="order-3 flex w-full items-center justify-center sm:order-none sm:w-auto">
-              <div className="rounded-full bg-neutral-800 px-4 py-1 text-sm font-medium text-cyan-400">
-                {secondsLeft}
-              </div>
-            </div>
-
-            {/* RIGHT PLAYER */}
-            <div className="flex min-w-0 flex-1 flex-col items-end gap-3 sm:items-center">
-              <div className="flex min-w-0 items-center gap-2">
-                {/* name + rating */}
-                <div className="min-w-0 flex flex-col leading-tight text-right">
-                  <p className="truncate text-sm font-medium text-white">
-                    {opponent.username}
-                  </p>
-                  <p className="text-xs text-neutral-400">
-                    {opponent.connected === false ? "reconnecting…" : opponent.rating}
-                  </p>
-                </div>
-
-                {/* avatar */}
-                <div className="w-10 h-10 rounded-md border border-pink-500 flex items-center justify-center text-white font-semibold bg-neutral-700">
-                  {getInitial(opponent.username)}
-                </div>
-              </div>
-
-              {/* score */}
-              <div className="flex justify-center items-center px-6 py-1 rounded-md bg-neutral-800 text-white text-sm">
-                <p>{opponent.score}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        {/* questions sections */}
-        <div className="relative w-full flex-1 rounded-2xl border border-neutral-800 py-20 sm:py-24">
-          {/* pattern */}
-          <div className="absolute opacity-50 z-0 inset-0 h-full w-full bg-[linear-gradient(to_right,#404040_1px,transparent_1px),linear-gradient(to_bottom,#404040_1px,transparent_1px)] bg-size-[6rem_4rem]" />
-
-          {/* content */}
-          <div className="z-10 flex h-full w-full items-center justify-center px-4 text-2xl font-semibold text-neutral-50 sm:text-3xl">
-            <div className="flex justify-center items-end gap-2">
-              {question ? (
-                <>
-                  <p>{OPERATION_SYMBOL[question.operation]}</p>
-                  <div className="flex flex-col text-right">
-                    <p>{question.operand1}</p>
-                    <p>{question.operand2}</p>
-                  </div>
-                </>
-              ) : (
-                <p className="text-base text-neutral-500">…</p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* submit area */}
-        <AnswerForm
-          key={`${question?.id ?? "none"}-${feedback?.seq ?? 0}`}
-          disabled={isTimeUp || !question}
-          wrong={feedback?.ok === false}
-          onSubmit={onSubmit}
-        />
       </div>
+    )}
+
+    <div className="flex w-full max-w-2xl flex-col gap-6">
+      {/* scoreboard */}
+      <div className="flex items-center gap-3 rounded-brut-lg border-[3px] border-ink bg-paper p-3 shadow-brut sm:p-4">
+        <PlayerCard player={me} align="left" />
+        <div
+          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-ink font-mono text-xl font-bold ${
+            secondsLeft <= 10 ? "bg-brand-pink" : "bg-brand-yellow"
+          }`}
+        >
+          {secondsLeft}
+        </div>
+        <PlayerCard player={opponent} align="right" note={opponent.connected === false ? "reconnecting…" : undefined} />
+      </div>
+
+      {/* question */}
+      <div className="grid flex-1 place-items-center rounded-brut-lg border-[3px] border-ink bg-paper py-16 shadow-brut">
+        {question ? (
+          <div className="flex items-end gap-4 font-mono text-5xl font-bold sm:text-6xl">
+            <span>{OPERATION_SYMBOL[question.operation]}</span>
+            <div className="flex flex-col items-end border-b-4 border-ink pb-2">
+              <span>{question.operand1}</span>
+              <span>{question.operand2}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="font-mono text-ink/50">…</p>
+        )}
+      </div>
+
+      <AnswerForm
+        key={`${question?.id ?? "none"}-${feedback?.seq ?? 0}`}
+        disabled={isTimeUp || !question}
+        wrong={feedback?.ok === false}
+        onSubmit={onSubmit}
+      />
     </div>
-  );
-};
+  </div>
+);
 
 export default GamePage;

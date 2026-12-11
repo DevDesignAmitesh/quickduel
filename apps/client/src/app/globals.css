@@ -1,63 +1,78 @@
 @import "tailwindcss";
 
+/* Neo-brutalist theme: cream paper, ink borders, hard offset shadows. */
+@theme {
+  --color-cream: #fff6e5;
+  --color-paper: #fffbf1;
+  --color-ink: #0b0b0b;
+
+  --color-brand-yellow: #ffd400;
+  --color-brand-lime: #c7f23b;
+  --color-brand-pink: #ff3d7f;
+  --color-brand-sky: #8fd0ff;
+  --color-brand-mint: #9de8c8;
+  --color-brand-violet: #b49cff;
+  --color-brand-orange: #ff5c28;
+
+  --radius-brut-sm: 8px;
+  --radius-brut: 12px;
+  --radius-brut-lg: 16px;
+
+  --shadow-brut-sm: 4px 4px 0 0 #0b0b0b;
+  --shadow-brut: 6px 6px 0 0 #0b0b0b;
+  --shadow-brut-lg: 10px 10px 0 0 #0b0b0b;
+
+  --animate-spin-slow: spin 3s linear infinite;
+}
+
 @theme inline {
-  --font-bebas: var(--font-bebas);
-  --font-nuni: var(--font-nuni);
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-/* Thin and sleek scrollbar with Tailwind neutral shades */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px; /* Thin scrollbar */
-  height: 2px; /* For horizontal scrollbars */
-}
-
-.custom-scrollbar-x::-webkit-scrollbar {
-  height: 3px;
-}
-
-.custom-scrollbar-x::-webkit-scrollbar:vertical {
-  width: 0;
-  height: 0;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgb(38 38 38); /* neutral-800 */
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgb(115 115 115); /* neutral-500 */
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgb(163 163 163); /* neutral-400 */
-}
-
-/* Firefox support */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(163 163 163) rgb(245 245 245); /* thumb track */
-}
-
-.custom-scrollbar-x {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(115 115 115) rgb(38 38 38);
-}
-
-@media (prefers-color-scheme: dark) {
-  .custom-scrollbar {
-    scrollbar-color: rgb(115 115 115) rgb(38 38 38);
+@layer base {
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-brand-yellow text-ink;
   }
 }
 
-@keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
+/* 44px grid lines, used behind heroes and the game board */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, hsla(0, 0%, 4%, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, hsla(0, 0%, 4%, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Yellow highlighter under a word */
+@utility marker {
+  background-image: linear-gradient(180deg, transparent 70%, var(--color-brand-yellow) 0);
+  background-repeat: no-repeat;
+  padding-inline: 0.1em;
+}
+
+/* Interactive card: lifts on hover, presses on click */
+@utility brut-press {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-brut-lg);
   }
-  to {
-    transform: rotate(360deg);
+  &:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-brut-sm);
   }
 }
 
-.animate-spin-slow {
-  animation: spin-slow 3s linear infinite;
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

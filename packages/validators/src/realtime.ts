@@ -91,7 +91,11 @@ export type PlayerState = { uid: string; correct: number; wrong: number; connect
 
 export type ServerFrame =
   | { t: "CONNECTED"; d: { username: string; nodeId: string } }
-  | { t: "ONLINE"; d: { count: number } }
+  | {
+      t: "ONLINE";
+      /** `users`: a sample of online usernames (at most ONLINE_SAMPLE), for the "online now" strip */
+      d: { count: number; users: string[] };
+    }
   | { t: "MM_SEARCHING"; d: Record<string, never> }
   | { t: "MM_CANCELLED"; d: Record<string, never> }
   | { t: "PONG"; d: { ts: number } }
@@ -121,9 +125,12 @@ export type ServerFrame =
       };
     };
 
+/** Max usernames sent in an ONLINE frame. */
+export const ONLINE_SAMPLE = 30;
+
 export type ServerFrameType = ServerFrame["t"];
 
-/** Serializes a server frame: `frame("ONLINE", { count: 3 })`. */
+/** Serializes a server frame: `frame("PONG", { ts: 1 })`. */
 export function frame<T extends ServerFrameType>(t: T, d: Extract<ServerFrame, { t: T }>["d"]): string {
   return JSON.stringify({ t, d });
 }

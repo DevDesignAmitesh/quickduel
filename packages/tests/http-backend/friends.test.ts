@@ -103,6 +103,36 @@ describe("PATCH /friends/requests", () => {
   });
 });
 
+describe("GET /friends", () => {
+  test("lists friends in both directions and incoming requests only", async () => {
+    const me = await createUser(api, "lme");
+    const [x, y, z, w] = await Promise.all([
+      createUser(api, "lx"),
+      createUser(api, "ly"),
+      createUser(api, "lz"),
+      createUser(api, "lw"),
+    ]);
+    await send(me, x.id); // I sent, they accepted
+    await respond(x, me.id, "ACCEPTED");
+    await send(y, me.id); // they sent, I accepted
+    await respond(me, y.id, "ACCEPTED");
+    await send(z, me.id); // incoming, pending
+    await send(me, w.id); // outgoing, pending: not listed
+
+    const res = await api.get("/api/v1/friends", me.token);
+    expect(res.status).toBe(200);
+    const { friends, incoming } = res.body.data;
+    expect(friends.map((f: any) => f.username).sort()).toEqual([x.username, y.username].sort());
+    expect(friends[0]).toMatchObject({ id: expect.any(String), username: expect.any(String), since: expect.any(String) });
+    expect(incoming).toEqual([{ id: z.id, username: z.username, sentAt: expect.any(String) }]);
+    expect(JSON.stringify(res.body)).not.toContain("email");
+  });
+
+  test("requires auth", async () => {
+    expect((await api.get("/api/v1/friends")).status).toBe(401);
+  });
+});
+
 describe("GET /friends/search", () => {
   let me: TestUser, other: TestUser;
   beforeAll(async () => {

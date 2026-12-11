@@ -13,7 +13,7 @@ const ResultPage = ({
   playAgainHref?: string;
 }) => {
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-neutral-900 px-4 py-6">
+    <div className="flex min-h-screen w-full items-center justify-center bg-grid px-4 py-8">
       <ResultCard me={toCard(me)} opponent={toCard(opponent)} playAgainHref={playAgainHref} />
     </div>
   );

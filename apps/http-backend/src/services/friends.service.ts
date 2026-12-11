@@ -29,6 +29,21 @@ export const friendsService = {
     if (status === "ACCEPTED") await cache.del(cacheKeys.profile(userId), cacheKeys.profile(sentBy));
   },
 
+  /** The user's friends (either direction) and the requests waiting for their answer. */
+  async list(userId: string) {
+    const [accepted, incoming] = await Promise.all([
+      followRepo.listAccepted(userId),
+      followRepo.listIncomingPending(userId),
+    ]);
+    return {
+      friends: accepted.map((f) => ({
+        ...(f.sender.id === userId ? f.receiver : f.sender),
+        since: f.createdAt,
+      })),
+      incoming: incoming.map((r) => ({ ...r.sender, sentAt: r.createdAt })),
+    };
+  },
+
   /** Cached per query (shared by all users); the caller is filtered out afterwards. */
   async search(userId: string, query: string) {
     const users = await cache.remember(cacheKeys.userSearch(query), cacheTtl.userSearch, () =>

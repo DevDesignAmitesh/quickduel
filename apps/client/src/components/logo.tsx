@@ -1,34 +1,20 @@
-// TODO: it should redirect accordingly according to user's auth state
+"use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { useAuth } from "@/providers/auth-provider";
 
-export const Logo = ({ type }: { type: "footer" | "header" }) => {
-  if (type === "footer") {
-    return (
-      <Link href={"/"}>
-        <Image
-          unoptimized
-          src={"/logo.svg"}
-          alt="logo"
-          width={100}
-          height={100}
-          className="w-60"
-        />
-      </Link>
-    );
-  } else if (type === "header") {
-    return (
-      <Link href={"/"}>
-        <Image
-          unoptimized
-          src={"/logo-2.png"}
-          alt="logo"
-          width={100}
-          height={100}
-          className="w-12"
-        />
-      </Link>
-    );
-  }
+/** "Games" wordmark; links to the dashboard when signed in, else the landing page. */
+export const Logo = ({ size = "md", link = true }: { size?: "md" | "lg"; link?: boolean }) => {
+  const { status } = useAuth();
+  const mark = (
+    <span className={`font-display tracking-tight ${size === "lg" ? "text-4xl sm:text-5xl" : "text-2xl"}`}>
+      <span className="marker">Games</span>
+    </span>
+  );
+  if (!link) return mark;
+  return (
+    <Link href={status === "authenticated" ? "/home" : "/"} aria-label="Games home">
+      {mark}
+    </Link>
+  );
 };

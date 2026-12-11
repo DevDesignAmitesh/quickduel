@@ -1,12 +1,6 @@
-export const LoadingScreen = ({ label = "Initializing" }: { label?: string }) => {
-  return (
-    <div className="fixed inset-0 h-screen w-full bg-neutral-900 flex flex-col gap-4 justify-center items-center">
-      {/* Spinner */}
-      <div className="w-12 h-12 border-4 border-[#B1FA63]/30 border-t-[#B1FA63] rounded-full animate-spin" />
-
-      <p className="font-nuni text-lg text-[#B1FA63] tracking-wider">
-        {label}
-      </p>
-    </div>
-  );
-};
+export const LoadingScreen = ({ label = "Loading" }: { label?: string }) => (
+  <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-cream bg-grid">
+    <div className="h-12 w-12 animate-spin rounded-full border-[3px] border-ink border-t-brand-yellow" />
+    <p className="font-mono text-sm font-bold uppercase tracking-widest">{label}</p>
+  </div>
+);

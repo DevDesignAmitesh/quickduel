@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { AddressInfo } from "node:net";
 import { RoomManager } from "@repo/game-core";
 import { gatewayKeys, Heartbeat, RedisManager, rtChannels, rtKeys, rtScripts, sumNodeField } from "@repo/redis";
-import type { PersistGameJob } from "@repo/validators";
+import { ONLINE_SAMPLE, type PersistGameJob } from "@repo/validators";
 import { GameServer } from "game-server/game-server";
 import { createGatewayServer } from "gateway-server/server";
 import { LeaderLock } from "matchmaker/leader";
@@ -366,6 +366,32 @@ describe("online count", () => {
     await redis.del(gatewayKeys.node(ids[1]!)); // as if it crashed and its key expired
     expect(await sum()).toBe(base + 10);
     await Promise.all(beats.map((b) => b.stop()));
+  });
+
+
+  test("ONLINE carries usernames: local users plus other gateways' samples, capped", async () => {
+    const nodeId = `t-oc3-${run}`;
+    const remote = Array.from({ length: 40 }, (_, i) => `remote-${run}-${i}`);
+    const beat = new Heartbeat({
+      key: gatewayKeys.node(nodeId),
+      setKey: gatewayKeys.nodes(),
+      nodeId,
+      ttlSeconds: 15,
+      intervalMs: 60_000,
+      record: () => ({ connections: remote.length, users: remote }),
+    });
+    await beat.start();
+    try {
+      const c = await Client.open(GW1, carol);
+      const f = await c.next("ONLINE", (f) => f.d.users.some((u: string) => u.startsWith(`remote-${run}`)));
+      expect(f.d.users).toContain(carol.username); // local users come first, never cut
+      expect(f.d.users.length).toBeLessThanOrEqual(ONLINE_SAMPLE);
+      expect(new Set(f.d.users).size).toBe(f.d.users.length);
+      expect(f.d.count).toBeGreaterThanOrEqual(remote.length + 1);
+      await c.close();
+    } finally {
+      await beat.stop();
+    }
   });
 });
 

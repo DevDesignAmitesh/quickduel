@@ -1,21 +1,9 @@
-import { FaHome, FaUser } from "react-icons/fa";
-import { SideBarProps } from "./types";
-import { IoMdSettings } from "react-icons/io";
+import { FaHome, FaUser, FaUserFriends } from "react-icons/fa";
+import type { SideBarProps } from "./types";
 
-export const sidebarData: Array<SideBarProps> = [
-  {
-    label: "Home",
-    href: "/home",
-    icon: FaHome,
-  },
-  {
-    label: "Friends",
-    href: "/friends",
-    icon: FaUser,
-  },
-  {
-    label: "Settings",
-    href: "/settings",
-    icon: IoMdSettings,
-  },
+/** Left nav; `{me}` is replaced with the signed-in username. */
+export const sidebarData: SideBarProps[] = [
+  { label: "Home", href: "/home", icon: FaHome },
+  { label: "Friends", href: "/friends", icon: FaUserFriends },
+  { label: "Profile", href: "/profile/{me}", icon: FaUser },
 ];

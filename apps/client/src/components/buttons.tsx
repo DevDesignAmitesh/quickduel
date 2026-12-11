@@ -1,199 +1,55 @@
-import { ReactElement } from "react";
-import { FaArrowRight } from "react-icons/fa";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
-interface ButtonProps {
-  label?: string;
+type Variant = "primary" | "secondary" | "ink";
+type Size = "sm" | "md";
+
+const VARIANTS: Record<Variant, string> = {
+  primary: "bg-brand-yellow text-ink",
+  secondary: "bg-paper text-ink",
+  ink: "bg-ink text-cream",
+};
+
+const SIZES: Record<Size, string> = {
+  sm: "h-9 px-3 text-sm",
+  md: "h-12 px-6 text-[15px]",
+};
+
+/** Shared look for buttons and button-styled links. */
+export const buttonClass = (variant: Variant = "primary", size: Size = "md", extra = "") =>
+  `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-brut border-[3px] border-ink font-bold tracking-tight shadow-brut-sm cursor-pointer transition-all duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-yellow ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+
+type ButtonProps = {
+  children: ReactNode;
   onClick?: () => void;
   type?: "button" | "submit";
   disabled?: boolean;
-}
-
-interface ButtonIconProps extends ButtonProps {
-  icon: ReactElement;
-}
-
-export const GreenButton = ({ label, onClick }: ButtonProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-65">
-      <button
-        onClick={onClick}
-        className="relative z-10 w-full
-        py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-neutral-900 border border-[#B1FA63]
-        text-neutral-50 font-bold font-nuni
-        text-sm sm:text-base
-        transition-all active:translate-y-0.5"
-      >
-        {label}
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-1
-        h-4 sm:h-5
-        bg-[#B1FA63]
-        rounded-full"
-      />
-    </div>
-  );
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+  "aria-label"?: string;
 };
 
-export const GreenIconButton = ({ label, onClick, icon }: ButtonIconProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-80">
-      <button
-        onClick={onClick}
-        className="relative z-10 w-full
-        flex items-center justify-between gap-3
-        px-5 py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-neutral-900 border border-[#B1FA63]
-        text-neutral-50 font-bold font-nuni
-        text-xs
-        transition-all active:translate-y-0.5"
-      >
-        {/* Left Icon */}
-        <span className="flex items-center">{icon}</span>
+export const Button = ({ children, onClick, type = "button", disabled, variant, size, className, ...rest }: ButtonProps) => (
+  <button type={type} onClick={onClick} disabled={disabled} className={buttonClass(variant, size, className)} {...rest}>
+    {children}
+  </button>
+);
 
-        {/* Label */}
-        <span className="flex-1 text-center">{label}</span>
-
-        {/* Right Arrow */}
-        <FaArrowRight className="text-sm sm:text-base" />
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-2
-        h-4 sm:h-5
-        bg-[#B1FA63]
-        rounded-full"
-      />
-    </div>
-  );
-};
-
-export const GrayIconButton = ({ label, onClick, icon }: ButtonIconProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-80">
-      <button
-        onClick={onClick}
-        className="relative z-10 w-full
-        flex items-center justify-between gap-3
-        px-5 py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-neutral-900 border border-neutral-500
-        text-neutral-50 font-bold font-nuni
-        text-xs
-        transition-all active:translate-y-0.5"
-      >
-        {/* Left Icon */}
-        <span className="flex items-center">{icon}</span>
-
-        {/* Label */}
-        <span className="flex-1 text-center">{label}</span>
-
-        {/* Right Arrow */}
-        <FaArrowRight className="text-sm sm:text-base" />
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-2
-        h-4 sm:h-5
-        bg-neutral-500
-        rounded-full"
-      />
-    </div>
-  );
-};
-
-export const GrayButton = ({ label, onClick, type = "button", disabled }: ButtonProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-65">
-      <button
-        type={type}
-        disabled={disabled}
-        onClick={onClick}
-        className="relative z-10 w-full disabled:cursor-not-allowed disabled:opacity-60
-        py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-neutral-900 border border-neutral-600
-        text-neutral-400 font-bold font-nuni
-        text-sm sm:text-base
-        transition-all active:translate-y-0.5"
-      >
-        {label}
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-1
-        h-4 sm:h-5
-        bg-neutral-500
-        rounded-full"
-      />
-    </div>
-  );
-};
-
-export const BlackButton = ({ label, onClick }: ButtonProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-65">
-      <button
-        onClick={onClick}
-        className="relative z-10 w-full
-        py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-neutral-900 border border-neutral-900
-        text-[#B1FA63] font-bold font-nuni
-        text-sm sm:text-base
-        transition-all active:translate-y-0.5"
-      >
-        {label}
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-1
-        h-4 sm:h-5
-        bg-black/60
-        rounded-full"
-      />
-    </div>
-  );
-};
-
-export const OutlineButton = ({ label, onClick }: ButtonProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-65">
-      <button
-        onClick={onClick}
-        className="relative z-10 w-full
-        py-3 sm:py-4
-        rounded-xl cursor-pointer
-        bg-[#B1FA63] border border-neutral-900
-        text-neutral-900 font-bold font-nuni
-        text-sm sm:text-base
-        transition-all active:translate-y-0.5"
-      >
-        {label}
-      </button>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-1
-        h-4 sm:h-5
-        bg-neutral-900
-        rounded-full"
-      />
-    </div>
-  );
-};
+export const ButtonLink = ({
+  href,
+  children,
+  variant,
+  size,
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+}) => (
+  <Link href={href} className={buttonClass(variant, size, className)}>
+    {children}
+  </Link>
+);

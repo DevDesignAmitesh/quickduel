@@ -1,60 +1,38 @@
-interface GreenInputProps {
+import type { ReactNode } from "react";
+
+interface InputProps {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
   type?: string;
-  focus?: boolean;
+  autoFocus?: boolean;
   disabled?: boolean;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  "aria-label"?: string;
+  /** larger text, for the in-game answer box */
+  big?: boolean;
 }
 
-export const GreenInput = ({
-  value,
-  onChange,
-  placeholder,
-  icon,
-  type = "text",
-  focus = true,
-  disabled = false,
-}: GreenInputProps) => {
-  return (
-    <div className="relative inline-block w-full max-w-80">
-      <div
-        className="relative z-10 w-full
-        flex items-center gap-3
-        px-5 py-3 sm:py-4
-        rounded-xl
-        bg-neutral-900 border border-[#B1FA63]
-        focus-within:ring-2 focus-within:ring-[#B1FA63]/40
-        transition-all disabled:opacity-70"
-      >
-        {/* Left Icon (optional) */}
-        {icon && (
-          <span className="flex items-center text-neutral-400">{icon}</span>
-        )}
-
-        {/* Input */}
-        <input
-          autoFocus={focus && !disabled}
-          disabled={disabled}
-          type={type}
-          value={value}
-          onChange={onChange}
-          placeholder={placeholder}
-          className="flex-1 bg-transparent outline-none
-          text-neutral-50 font-bold font-nuni
-          text-xs sm:text-sm placeholder:text-neutral-500 disabled:cursor-not-allowed"
-        />
-      </div>
-
-      {/* Band */}
-      <div
-        className="absolute left-0 right-0
-        -bottom-2
-        h-4 sm:h-5
-        bg-[#B1FA63]
-        rounded-full"
-      />
-    </div>
-  );
-};
+export const Input = ({ value, onChange, placeholder, icon, type = "text", autoFocus, disabled, inputMode, big, ...rest }: InputProps) => (
+  <label
+    className={`flex w-full items-center gap-3 rounded-brut border-[3px] border-ink bg-paper px-4 transition-shadow focus-within:shadow-brut-sm ${
+      big ? "h-16" : "h-12"
+    } ${disabled ? "opacity-60" : ""}`}
+  >
+    {icon && <span className="flex items-center text-ink/60">{icon}</span>}
+    <input
+      autoFocus={autoFocus && !disabled}
+      disabled={disabled}
+      type={type}
+      value={value}
+      inputMode={inputMode}
+      onChange={onChange}
+      placeholder={placeholder}
+      aria-label={rest["aria-label"] ?? placeholder}
+      className={`min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:text-ink/40 disabled:cursor-not-allowed ${
+        big ? "text-center font-mono text-2xl" : "text-[15px]"
+      }`}
+    />
+  </label>
+);
