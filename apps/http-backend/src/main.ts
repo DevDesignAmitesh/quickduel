@@ -1,10 +1,18 @@
 import cluster from "node:cluster";
 import { availableParallelism } from "node:os";
 import { env } from "./lib/env.ts";
-import { app } from "./app.ts";
+import { MetricsReporter, RedisManager } from "@repo/redis";
+import { app, requests } from "./app.ts";
 
 function startServer() {
   app.listen(env.PORT, () => console.log(`[http] worker ${process.pid} listening on :${env.PORT}`));
+  // One snapshot per process (cluster workers included), named by pid.
+  new MetricsReporter({
+    redis: RedisManager.getInstance().client,
+    nodeId: `${process.env.NODE_ID || "http"}-${process.pid}`,
+    service: "http",
+    collect: () => ({ requestsPerSec: requests.perSecond(), requestsTotal: requests.total }),
+  }).start();
 }
 
 // One worker per core in production; a single process in dev (keeps --watch simple).

@@ -13,6 +13,7 @@
 #   DIRECT_DATABASE_URL                Neon direct (non -pooler) connection string (migrations)
 #   JWT_SECRET                         signs auth tokens; changing it logs everyone out
 # Optional:
+#   ADMIN_TOKEN (secret)       enables GET /api/v1/admin/metrics (Bearer token); unset = off
 #   SSH_KNOWN_HOSTS (secret)   `ssh-keyscan <vm>` output; without it the key is fetched at deploy time
 #   CORS_ORIGINS (variable)    allowed browser origins (default: https://games.amitesh.work)
 #   VM_APP_DIR (variable)      stack folder on the VM (default: ~/games)
@@ -141,6 +142,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           CORS_ORIGINS: ${{ vars.CORS_ORIGINS || 'https://games.amitesh.work' }}
         run: |
           for v in DATABASE_URL JWT_SECRET; do
@@ -162,6 +164,7 @@ jobs:
             if [ -n "$DIRECT_DATABASE_URL" ]; then q DIRECT_DATABASE_URL "$DIRECT_DATABASE_URL"; fi
             q JWT_SECRET "$JWT_SECRET"
             q CORS_ORIGINS "$CORS_ORIGINS"
+            if [ -n "$ADMIN_TOKEN" ]; then q ADMIN_TOKEN "$ADMIN_TOKEN"; fi
             echo "GAMES_IMAGE_TAG=$TAG"
           } > stack.env
           "${SSH[@]}" "$SSH_USERNAME@$SSH_HOST" "mkdir -p $APP_DIR/new && cat > $APP_DIR/new/docker-compose.yml" < deploy/docker-compose.yml

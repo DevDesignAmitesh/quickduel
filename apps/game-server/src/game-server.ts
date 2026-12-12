@@ -11,6 +11,7 @@ import {
   gameServerKeys,
   leaseScripts,
   parseLeaseHolder,
+  RateCounter,
   RedisManager,
   rtChannels,
   rtKeys,
@@ -129,6 +130,8 @@ export class GameServer {
   /** rooms with a takeover attempt already scheduled */
   private readonly adopting = new Set<string>();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  /** answers accepted (scored), for metrics */
+  readonly answersHandled = new RateCounter();
   private readonly tickMs: number;
   private readonly keepEndedMs: number;
   private readonly leaseMs: number;
@@ -306,7 +309,7 @@ export class GameServer {
   }
 
   /** §3.4 */
-  private async answer({ uid, gid, qid, answer }: Msg<"ANSWER">): Promise<void> {
+  private async answer({ uid, gid, qid, answer, rxTs }: Msg<"ANSWER">): Promise<void> {
     const room = this.rooms.getRoom(gid);
     if (!room) return void (await flush(this.redis, [this.error(uid, "GAME_NOT_FOUND", gid)]));
     const player = room.players[uid];
@@ -324,7 +327,9 @@ export class GameServer {
       return void (await flush(this.redis, [this.error(uid, code, gid)]));
     }
 
-    const out: Outgoing[] = [{ to: [uid], frame: frame("ANSWER_RESULT", { gid, qid, ok: res.correct }) }];
+    this.answersHandled.add();
+    // rxTs rides back on the reply so the gateway can measure the answer round trip.
+    const out: Outgoing[] = [{ to: [uid], frame: frame("ANSWER_RESULT", { gid, qid, ok: res.correct }), rxTs }];
     if (res.correct) out.push({ to: [uid], frame: frame("QUESTION", { gid, question: toClientQuestion(res.next) }) });
     out.push(this.stateFrame(room));
     await this.write(room, out);
@@ -717,6 +722,15 @@ export class GameServer {
   /** For tests / health. */
   get liveRooms(): number {
     return this.rooms.getAllRooms("LIVE").filter((r) => this.meta.has(r.id)).length;
+  }
+
+  /** This node's numbers for `metrics:{nodeId}`. */
+  metrics(): { activeDuels: number; answersPerSec: number; answersTotal: number } {
+    return {
+      activeDuels: this.liveRooms,
+      answersPerSec: this.answersHandled.perSecond(),
+      answersTotal: this.answersHandled.total,
+    };
   }
 
   /** True while this node runs the room (tests). */

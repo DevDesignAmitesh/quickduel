@@ -225,7 +225,12 @@ describe("full duel", () => {
     const mb = b.mark();
     a.send("ANSWER", { gid, qid: q0.id, answer: solve(q0) });
     expect((await a.next("ANSWER_RESULT", undefined, m)).d.ok).toBe(true);
-    const q1 = (await a.next("QUESTION", (f) => f.d.question.index === 1, m)).d.question;
+    // The game server echoed rxTs on both scored replies, so the gateway timed both round trips
+    // (TOO_FAST is an error frame: not an answer reply, not timed).
+    const timed = [gw1, gw2].map((g) => g.metrics().answerLatencyMs);
+    expect(timed.reduce((n, t) => n + t.count, 0)).toBe(2);
+    expect(timed.find((t) => t.count === 2)!.p99!).toBeLessThan(1_000);
+    const q1 =(await a.next("QUESTION", (f) => f.d.question.index === 1, m)).d.question;
     const state = await b.next("STATE", (f) => f.d.players.some((p: any) => p.uid === alice.id && p.correct === 1), mb);
     expect(state.d.players.find((p: any) => p.uid === alice.id)).toMatchObject({ correct: 1, wrong: 1 });
 

@@ -1,4 +1,4 @@
-import { gameServerKeys, gameServerTtl, GameServerRing, Heartbeat, RedisManager } from "@repo/redis";
+import { gameServerKeys, gameServerTtl, GameServerRing, Heartbeat, MetricsReporter, RedisManager } from "@repo/redis";
 import { env } from "./env.ts";
 import { GameServer } from "./game-server.ts";
 import { createPersistQueue } from "./persist.ts";
@@ -19,6 +19,13 @@ const heartbeat = new Heartbeat({
   record: () => ({ rooms: gameServer.liveRooms }),
 });
 
+const metrics = new MetricsReporter({
+  redis: RedisManager.getInstance().client,
+  nodeId: env.NODE_ID,
+  service: "game-server",
+  collect: () => gameServer.metrics(),
+});
+
 async function main() {
   try {
     // Subscribe before announcing ourselves, so no CREATE_ROOM is published into the void.
@@ -28,6 +35,7 @@ async function main() {
     console.error("[game-server] could not start (is redis up?):", err);
     process.exit(1);
   }
+  metrics.start();
   console.log(`[game-server] node ${env.NODE_ID} ready`);
 }
 
@@ -39,6 +47,7 @@ async function shutdown(signal: string) {
   try {
     // 1. Give the leases back, 2. leave the ring: survivors take the rooms over within ~1 s
     //    instead of waiting ~5 s for the leases to expire.
+    await metrics.stop();
     await gameServer.releaseAll();
     await heartbeat.stop();
     // 3. Keep serving meanwhile: writes stay fenced, and a room taken over is forwarded to its new owner.

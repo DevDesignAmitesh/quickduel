@@ -82,3 +82,16 @@ export const rtTtl = {
   leaseMs: 5000,
   leaseRenewMs: 1500,
 };
+
+/** Per-node metrics snapshots: each service writes its own every 5 s; dead nodes expire. */
+export const metricsKeys = {
+  node: (nodeId: string) => `metrics:${nodeId}`,
+  /** SET of node ids that reported; ids whose snapshot expired are pruned by readers */
+  nodes: () => "metrics:nodes",
+};
+
+export const metricsTtl = {
+  /** seconds a snapshot lives without being rewritten */
+  snapshot: 15,
+  intervalMs: 5_000,
+};

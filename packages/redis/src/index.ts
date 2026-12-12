@@ -7,6 +7,8 @@ export {
   gameServerTtl,
   gatewayKeys,
   gatewayTtl,
+  metricsKeys,
+  metricsTtl,
   rtChannels,
   rtKeys,
   rtTtl,
@@ -22,3 +24,17 @@ export {
 } from "./scripts.ts";
 export { Heartbeat, liveNodeIds, nodeRecords, sumNodeField, type HeartbeatOptions } from "./registry.ts";
 export { GameServerRing, HashRing, type GameServerRingOptions } from "./ring.ts";
+export {
+  LATENCY_BOUNDS_MS,
+  LatencyHistogram,
+  MetricsReporter,
+  ProcessStats,
+  RateCounter,
+  readMetrics,
+  RollingWindow,
+  type MetricsReporterOptions,
+  type MetricsService,
+  type MetricsSnapshot,
+  type PercentileSummary,
+  type ProcessSnapshot,
+} from "./metrics.ts";

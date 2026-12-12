@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { MAX_SEED } from "@repo/game-core";
-import { RedisManager, rtChannels, rtKeys, rtScripts } from "@repo/redis";
+import { RateCounter, RedisManager, rtChannels, rtKeys, rtScripts } from "@repo/redis";
 import { message, type GameServerMessage, type RoomPlayer } from "@repo/validators";
 import type { Redis } from "ioredis";
 import { findPairs, type QueueEntry } from "./matcher.ts";
@@ -24,6 +24,8 @@ export type TickResult = {
 /** One matchmaking pass (spec 13 §2.2–2.6). Only the leader should call `tick()`. */
 export class Matchmaker {
   readonly stats: WaitStats;
+  /** pairs that reached a game server, for metrics */
+  readonly matches = new RateCounter();
   private readonly redis: Redis;
   private readonly router: GameRouter;
   private readonly durationMs: number;
@@ -80,6 +82,7 @@ export class Matchmaker {
       if (!owner) continue;
       this.stats.record(now - a.joinedAt);
       this.stats.record(now - b.joinedAt);
+      this.matches.add();
       result.matched.push({ gid, owner, players: [a.userId, b.userId] });
     }
     return result;

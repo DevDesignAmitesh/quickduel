@@ -4,7 +4,10 @@ import {
   gameIdFromState,
   GameServerRing,
   gatewayKeys,
+  LatencyHistogram,
+  RateCounter,
   RedisManager,
+  RollingWindow,
   rtChannels,
   rtKeys,
   rtScripts,
@@ -74,10 +77,6 @@ function toBuffer(data: RawData): Buffer {
   return Buffer.from(data);
 }
 
-function send(ws: WebSocket, data: string) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(data);
-}
-
 /**
  * Websocket gateway (spec 13 §1). Holds user sockets, forwards client actions
  * to Redis / the owning game server, and delivers frames published to `gw:{nodeId}`.
@@ -99,6 +98,34 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   let otherNodesOnline = 0;
   /** usernames sampled from the other gateways' heartbeats, as of the last online tick */
   let otherNodesUsers: string[] = [];
+
+  // ---------- metrics ----------
+  const msgsIn = new RateCounter();
+  const msgsOut = new RateCounter();
+  /** gateway received ANSWER -> gateway forwards ANSWER_RESULT, last 60 s */
+  const answerLatency = new RollingWindow(60_000);
+
+  function send(ws: WebSocket, data: string) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.send(data);
+    msgsOut.add();
+  }
+
+  /** This node's numbers for `metrics:{nodeId}`; the histogram lets /admin/metrics merge nodes. */
+  function metrics() {
+    const samples = answerLatency.values();
+    const sorted = [...samples].sort((a, b) => a - b);
+    const pick = (p: number) =>
+      sorted.length ? sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))]! : null;
+    return {
+      sockets: wss.clients.size,
+      users: users.size,
+      msgsInPerSec: msgsIn.perSecond(),
+      msgsOutPerSec: msgsOut.perSecond(),
+      answerLatencyMs: { count: sorted.length, p50: pick(50), p95: pick(95), p99: pick(99) },
+      answerLatencyHist: LatencyHistogram.from(samples).counts,
+    };
+  }
 
   /** ONLINE frame: live local users first, then the other nodes' samples; deduped and capped. */
   function onlineFrame(): string {
@@ -201,6 +228,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
   }
 
   function onRawMessage(user: ConnectedUser, data: RawData, isBinary: boolean) {
+    msgsIn.add();
     const buf = toBuffer(data);
     if (buf.byteLength > MAX_FRAME_BYTES) return; // drop
     if (!user.bucket?.take()) return; // over the rate limit: drop
@@ -251,7 +279,7 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
       return;
     }
 
-    const { to, frame: data } = msg.d;
+    const { to, frame: data, rxTs } = msg.d;
     // Peek at the frame to remember which game each user is in.
     let peek: { t?: string; d?: { gid?: string } } = {};
     if (data.startsWith('{"t":"MATCH_FOUND"') || data.startsWith('{"t":"GAME_END"')) {
@@ -259,13 +287,18 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
         peek = JSON.parse(data);
       } catch {}
     }
+    let delivered = false;
     for (const uid of to) {
       const user = users.get(uid);
       if (!user) continue;
+      delivered = true;
       if (peek.t === "MATCH_FOUND") user.gid = peek.d?.gid;
       else if (peek.t === "GAME_END" && user.gid === peek.d?.gid) user.gid = undefined;
       send(user.ws, data);
     }
+    // An answer reply: the time since this system first saw the answer. rxTs was stamped by
+    // a gateway (usually this one; all gateways share one clock source in production).
+    if (rxTs !== undefined && delivered) answerLatency.record(Math.max(0, Date.now() - rxTs));
   }
 
   // ---------- http / ws ----------
@@ -377,5 +410,5 @@ export function createGatewayServer(nodeId: string, opts: GatewayOptions = {}) {
     await Promise.race([closed, Bun.sleep(1_000)]);
   }
 
-  return { server, wss, users, start, close, broadcastOnline };
+  return { server, wss, users, start, close, broadcastOnline, metrics };
 }

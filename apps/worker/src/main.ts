@@ -1,8 +1,19 @@
 import { prisma } from "@repo/db";
-import { RedisManager } from "@repo/redis";
-import { createPersistWorker } from "./worker.ts";
+import { MetricsReporter, RedisManager } from "@repo/redis";
+import { createPersistWorker, WorkerMetrics } from "./worker.ts";
 
-const worker = createPersistWorker();
+/** Unique per worker process (e.g. wk-1); only used to name its metrics snapshot. */
+const NODE_ID = process.env.NODE_ID || process.env.WORKER_NODE_ID || "wk-1";
+
+const stats = new WorkerMetrics();
+const worker = createPersistWorker({ metrics: stats });
+const metrics = new MetricsReporter({
+  redis: RedisManager.getInstance().client,
+  nodeId: NODE_ID,
+  service: "worker",
+  collect: () => stats.snapshot(),
+});
+metrics.start();
 
 worker
   .waitUntilReady()
@@ -18,6 +29,7 @@ async function shutdown(signal: string) {
   shuttingDown = true;
   console.log(`[worker] ${signal} received, finishing current jobs`);
   try {
+    await metrics.stop();
     await worker.close(); // waits for running jobs
     await Promise.allSettled([RedisManager.getInstance().close(), prisma.$disconnect()]);
   } catch (err) {

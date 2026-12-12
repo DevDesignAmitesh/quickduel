@@ -1,11 +1,17 @@
 import { prisma } from "@repo/db";
-import { RedisManager } from "@repo/redis";
+import { MetricsReporter, RedisManager } from "@repo/redis";
 import { env } from "./lib/env.ts";
 import { NodeRegistry } from "./registry.ts";
 import { createGatewayServer } from "./server.ts";
 
 const gateway = createGatewayServer(env.NODE_ID);
 const registry = new NodeRegistry(env.NODE_ID, env.PORT, gateway.users);
+const metrics = new MetricsReporter({
+  redis: RedisManager.getInstance().client,
+  nodeId: env.NODE_ID,
+  service: "gateway",
+  collect: () => gateway.metrics(),
+});
 
 gateway.server.listen(env.PORT, async () => {
   try {
@@ -15,6 +21,7 @@ gateway.server.listen(env.PORT, async () => {
     console.error("[gateway] could not start (is redis up?):", err);
     process.exit(1);
   }
+  metrics.start();
   console.log(`[gateway] node ${env.NODE_ID} listening on :${env.PORT}`);
 });
 
@@ -24,6 +31,7 @@ async function shutdown(signal: string) {
   shuttingDown = true;
   console.log(`[gateway] ${signal} received, shutting down`);
   try {
+    await metrics.stop();
     await registry.deregister();
     await gateway.close();
     await Promise.allSettled([RedisManager.getInstance().close(), prisma.$disconnect()]);

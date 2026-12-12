@@ -1,4 +1,4 @@
-import { GameServerRing, RedisManager } from "@repo/redis";
+import { GameServerRing, MetricsReporter, RedisManager, rtKeys } from "@repo/redis";
 import { env } from "./env.ts";
 import { LeaderLock } from "./leader.ts";
 import { Matchmaker } from "./matchmaker.ts";
@@ -10,6 +10,21 @@ const METRICS_INTERVAL_MS = 60_000;
 const ring = new GameServerRing();
 const lock = new LeaderLock(env.NODE_ID);
 const matchmaker = new Matchmaker({ router: ring, durationMs: env.GAME_DURATION_MS });
+
+const redis = RedisManager.getInstance().client;
+const metrics = new MetricsReporter({
+  redis,
+  nodeId: env.NODE_ID,
+  service: "matchmaker",
+  collect: async () => ({
+    leader: lock.isLeader,
+    playersWaiting: await redis.zcard(rtKeys.pool()),
+    // only the leader matches; a standby reports zeros
+    matchesPerSec: matchmaker.matches.perSecond(),
+    matchesTotal: matchmaker.matches.total,
+    matchWaitMs: matchmaker.stats.summary(),
+  }),
+});
 
 let stopped = false;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -37,6 +52,7 @@ async function main() {
     process.exit(1);
   }
   console.log(`[matchmaker] ${env.NODE_ID} started`);
+  metrics.start();
 
   loop("lock", LOCK_INTERVAL_MS, () => lock.step());
   loop("tick", TICK_INTERVAL_MS, async () => {
@@ -63,6 +79,7 @@ async function shutdown(signal: string) {
   for (const t of timers.values()) clearTimeout(t);
   ring.stop();
   try {
+    await metrics.stop();
     await lock.release();
     await RedisManager.getInstance().close();
   } catch (err) {

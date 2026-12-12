@@ -1,11 +1,34 @@
-import { RedisManager } from "@repo/redis";
+import { RateCounter, RedisManager, RollingWindow } from "@repo/redis";
 import { PERSIST_GAME_QUEUE, persistGameJobSchema, type PersistGameJob } from "@repo/validators";
 import { UnrecoverableError, Worker, type Job } from "bullmq";
 import { InvalidGameError, persistGame, releasePlayers, type PersistResult } from "./persist-game.ts";
 
+/** Counters for `metrics:{nodeId}`, fed by the worker's completed/failed events. */
+export class WorkerMetrics {
+  readonly done = new RateCounter();
+  /** every failed attempt (retries included) */
+  readonly failedAttempts = new RateCounter();
+  /** jobs that failed for good (out of retries or unrecoverable) */
+  failedFinal = 0;
+  /** processedOn -> finishedOn, last 60 s */
+  readonly duration = new RollingWindow(60_000);
+
+  snapshot() {
+    const d = this.duration.summary();
+    return {
+      jobsPerSec: this.done.perSecond(),
+      jobsDone: this.done.total,
+      failedAttempts: this.failedAttempts.total,
+      failedJobs: this.failedFinal,
+      jobDurationMs: { count: d.count, p50: d.p50, p95: d.p95 },
+    };
+  }
+}
+
 export type PersistWorkerOptions = {
   queueName?: string;
   concurrency?: number;
+  metrics?: WorkerMetrics;
 };
 
 /**
@@ -37,13 +60,22 @@ export function createPersistWorker(opts: PersistWorkerOptions = {}): Worker<Per
     },
   );
 
+  const metrics = opts.metrics;
   worker.on("completed", (job: Job<PersistGameJob, PersistResult>, result) => {
+    if (metrics) {
+      metrics.done.add();
+      if (job.processedOn && job.finishedOn) metrics.duration.record(job.finishedOn - job.processedOn);
+    }
     const change = result.ratings.map((r) => `${r.uid.slice(0, 8)} ${r.before}->${r.after}`).join(", ");
     console.log(`[worker] game ${job.data.gid} ${result.saved ? `saved (${change})` : "already saved"}`);
   });
   worker.on("failed", (job, err) => {
     if (!job) return;
     const final = err instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
+    if (metrics) {
+      metrics.failedAttempts.add();
+      if (final) metrics.failedFinal++;
+    }
     console.error(`[worker] game ${job.data?.gid} failed${final ? " for good" : ", will retry"}:`, err.message);
     // Out of retries: don't leave the players locked in a game that will never be saved.
     if (final && Array.isArray(job.data?.players)) {

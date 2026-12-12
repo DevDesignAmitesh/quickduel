@@ -63,6 +63,8 @@ services:
     environment:
       <<: *env
       CORS_ORIGINS: ${CORS_ORIGINS:?set in .env}
+      # GET /api/v1/admin/metrics; empty = the admin routes are off (404)
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     depends_on: *after-setup
     expose: ["4000"]
     healthcheck:
@@ -118,6 +120,9 @@ services:
     <<: *service
     working_dir: /app/apps/worker
     command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: wk-1
     depends_on: *after-setup
 
 networks:

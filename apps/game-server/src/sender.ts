@@ -2,7 +2,8 @@ import { leaseScripts, rtChannels, rtKeys } from "@repo/redis";
 import { message, type GatewayMessage } from "@repo/validators";
 import type { Redis } from "ioredis";
 
-export type Outgoing = { to: string[]; frame: string };
+/** `rxTs`: on an answer reply, when the gateway received the answer (for its latency metric). */
+export type Outgoing = { to: string[]; frame: string; rxTs?: number };
 
 export type Snapshot = { key: string; value: string; ttlSeconds: number };
 
@@ -44,7 +45,7 @@ async function toPublishes(redis: Redis, out: Outgoing[]): Promise<[string, stri
   const gatewayOf = new Map(uids.map((uid, i) => [uid, gateways[i] ?? null]));
 
   const publishes: [string, string][] = [];
-  for (const { to, frame } of out) {
+  for (const { to, frame, rxTs } of out) {
     const byGateway = new Map<string, string[]>();
     for (const uid of to) {
       const gw = gatewayOf.get(uid);
@@ -52,7 +53,7 @@ async function toPublishes(redis: Redis, out: Outgoing[]): Promise<[string, stri
       byGateway.set(gw, [...(byGateway.get(gw) ?? []), uid]);
     }
     for (const [gw, recipients] of byGateway) {
-      publishes.push([rtChannels.gateway(gw), message<GatewayMessage>("DELIVER", { to: recipients, frame })]);
+      publishes.push([rtChannels.gateway(gw), message<GatewayMessage>("DELIVER", { to: recipients, frame, ...(rxTs === undefined ? {} : { rxTs }) })]);
     }
   }
   return publishes;

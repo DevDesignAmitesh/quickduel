@@ -66,7 +66,12 @@ export const gatewayMessageSchema = z.discriminatedUnion("t", [
   /** Forward `frame` (already-serialized ServerFrame) unchanged to each uid connected here. */
   z.object({
     t: z.literal("DELIVER"),
-    d: z.object({ to: z.array(id).min(1), frame: z.string() }),
+    d: z.object({
+      to: z.array(id).min(1),
+      frame: z.string(),
+      /** on ANSWER_RESULT: when the gateway received the answer (echoed back for latency metrics) */
+      rxTs: z.number().optional(),
+    }),
   }),
   /** The user connected to another gateway: close their socket here. */
   z.object({ t: z.literal("KICK"), d: z.object({ uid: id }) }),
