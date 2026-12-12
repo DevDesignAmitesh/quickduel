@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { Archivo_Black, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/providers/auth-provider";
 import { RealtimeProvider } from "@/providers/realtime-provider";
 
-const display = Archivo_Black({ variable: "--font-archivo-black", subsets: ["latin"], weight: "400" });
-const sans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
+const display = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
+const sans = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Games — real-time brain duels",
+  title: "Games — stop scrolling, start playing",
   description: "Play 1v1 math duels against real people in real time, and climb the rating ladder on Games.",
 };
 

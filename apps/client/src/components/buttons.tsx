@@ -5,19 +5,19 @@ type Variant = "primary" | "secondary" | "ink";
 type Size = "sm" | "md";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brand-yellow text-ink",
-  secondary: "bg-paper text-ink",
-  ink: "bg-ink text-cream",
+  primary: "bg-ink text-white shadow-[0_8px_24px_-6px_rgb(18_38_58/0.45)] hover:shadow-[0_14px_30px_-8px_rgb(18_38_58/0.5)]",
+  secondary: "bg-white/80 text-ink border border-white shadow-soft backdrop-blur-md hover:bg-white",
+  ink: "bg-sky text-ink shadow-soft hover:bg-sky-deep hover:text-white",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-9 px-3 text-sm",
-  md: "h-12 px-6 text-[15px]",
+  sm: "h-9 px-4 text-sm",
+  md: "h-12 px-7 text-[15px]",
 };
 
 /** Shared look for buttons and button-styled links. */
 export const buttonClass = (variant: Variant = "primary", size: Size = "md", extra = "") =>
-  `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-brut border-[3px] border-ink font-bold tracking-tight shadow-brut-sm cursor-pointer transition-all duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-yellow ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+  `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold tracking-tight cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky/60 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
 
 type ButtonProps = {
   children: ReactNode;

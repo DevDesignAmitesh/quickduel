@@ -9,9 +9,11 @@ export const HomeHeader = () => {
   const { user, myProfile } = useAuth();
 
   return (
-    <header className="sticky top-0 z-30 flex w-full items-center justify-between border-b-[3px] border-ink bg-cream/95 px-4 py-3 backdrop-blur md:px-6">
-      <Logo />
-      {user && <ProfilePopup username={user.username} rating={headerRating(myProfile?.ratings ?? [])} />}
+    <header className="sticky top-0 z-30 px-3 pt-3 md:px-4">
+      <div className="glass flex w-full items-center justify-between rounded-full py-2 pr-2 pl-5">
+        <Logo />
+        {user && <ProfilePopup username={user.username} rating={headerRating(myProfile?.ratings ?? [])} />}
+      </div>
     </header>
   );
 };

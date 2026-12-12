@@ -2,9 +2,9 @@ import type { GameModeName, Rating } from "./api/types";
 
 /** How each game mode looks on the dashboard (the API sends only the data). */
 export const gameModeDisplay: Record<GameModeName, { title: string; subtitle: string; color: string }> = {
-  SPRINT_DUEL: { title: "Sprint Duel", subtitle: "Quick-fire math duel", color: "bg-brand-yellow" },
-  FASTEST_FINGERS_DUELS: { title: "Fastest Fingers", subtitle: "First to the answer wins", color: "bg-brand-sky" },
-  MIND_SNAP_DUELS: { title: "Mind Snap", subtitle: "Memory duel", color: "bg-brand-violet" },
+  SPRINT_DUEL: { title: "Sprint Duel", subtitle: "Quick-fire math duel", color: "tint-sun" },
+  FASTEST_FINGERS_DUELS: { title: "Fastest Fingers", subtitle: "First to the answer wins", color: "tint-sky" },
+  MIND_SNAP_DUELS: { title: "Mind Snap", subtitle: "Memory duel", color: "tint-violet" },
 };
 
 export const DEFAULT_RATING = 1000;

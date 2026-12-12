@@ -1,78 +1,173 @@
 @import "tailwindcss";
 
-/* Neo-brutalist theme: cream paper, ink borders, hard offset shadows. */
+/* "Sunny campus" theme, taken from the landing hero: navy ink on a bright sky,
+   serif headlines, frosted white cards, soft shadows. */
 @theme {
-  --color-cream: #fff6e5;
-  --color-paper: #fffbf1;
-  --color-ink: #0b0b0b;
+  --color-ink: #12263a;
+  --color-sky: #4bccf4;
+  --color-sky-deep: #1a9fd6;
+  --color-sky-50: #effaff;
+  --color-sky-100: #d8f2fd;
+  --color-grass: #7cc943;
+  --color-leaf: #2f8f4e;
+  --color-sun: #f7a440;
+  --color-rose: #ef5a7a;
+  --color-violet: #8b7cf6;
 
-  --color-brand-yellow: #ffd400;
-  --color-brand-lime: #c7f23b;
-  --color-brand-pink: #ff3d7f;
-  --color-brand-sky: #8fd0ff;
-  --color-brand-mint: #9de8c8;
-  --color-brand-violet: #b49cff;
-  --color-brand-orange: #ff5c28;
-
-  --radius-brut-sm: 8px;
-  --radius-brut: 12px;
-  --radius-brut-lg: 16px;
-
-  --shadow-brut-sm: 4px 4px 0 0 #0b0b0b;
-  --shadow-brut: 6px 6px 0 0 #0b0b0b;
-  --shadow-brut-lg: 10px 10px 0 0 #0b0b0b;
+  --shadow-soft: 0 10px 30px -12px rgb(18 38 58 / 0.22);
+  --shadow-lift: 0 22px 50px -18px rgb(18 38 58 / 0.32);
 
   --animate-spin-slow: spin 3s linear infinite;
 }
 
 @theme inline {
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: var(--font-archivo-black), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @layer base {
   body {
-    @apply bg-cream text-ink font-sans antialiased;
+    @apply text-ink font-sans antialiased;
+    /* sky fading down to a hint of grass, like the hero scene */
+    background: linear-gradient(180deg, #c4ecfc 0%, #e8f8fe 38%, #f7fbf4 78%, #eef8e4 100%) fixed;
+    min-height: 100vh;
   }
   ::selection {
-    @apply bg-brand-yellow text-ink;
+    @apply bg-sky text-ink;
   }
 }
 
-/* 44px grid lines, used behind heroes and the game board */
-@utility bg-grid {
-  background-image:
-    linear-gradient(to right, hsla(0, 0%, 4%, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, hsla(0, 0%, 4%, 0.06) 1px, transparent 1px);
-  background-size: 44px 44px;
+/* Frosted white card */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
-/* Yellow highlighter under a word */
-@utility marker {
-  background-image: linear-gradient(180deg, transparent 70%, var(--color-brand-yellow) 0);
-  background-repeat: no-repeat;
-  padding-inline: 0.1em;
-}
-
-/* Interactive card: lifts on hover, presses on click */
-@utility brut-press {
+/* Interactive card: floats up on hover */
+@utility lift {
   transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out;
+    transform 200ms ease-out,
+    box-shadow 200ms ease-out;
   &:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-brut-lg);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
   }
   &:active {
-    transform: translate(2px, 2px);
-    box-shadow: var(--shadow-brut-sm);
+    transform: translateY(0);
   }
+}
+
+/* Soft colour washes for game modes and avatars */
+@utility tint-sun {
+  background: linear-gradient(135deg, #ffe7bf 0%, #ffc777 100%);
+}
+@utility tint-sky {
+  background: linear-gradient(135deg, #d9f4fe 0%, #8edcf8 100%);
+}
+@utility tint-violet {
+  background: linear-gradient(135deg, #ebe6ff 0%, #c2b6fb 100%);
+}
+@utility tint-grass {
+  background: linear-gradient(135deg, #e6f6d6 0%, #b3e286 100%);
+}
+@utility tint-rose {
+  background: linear-gradient(135deg, #ffe1e8 0%, #f9a8ba 100%);
 }
 
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ---------- Landing hero (same layout as the root index.html) ---------- */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #4bccf4 url("/hero-poster.jpg") center top / cover no-repeat;
+}
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.hero-sky-fade {
+  display: none;
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -8vh;
+  padding: 0 24px;
+  text-align: center;
+  animation: hero-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: min(6.8vw, 13vh);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 0 30px rgb(255 255 255 / 0.55),
+    0 0 60px rgb(255 255 255 / 0.35);
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* Portrait: keep the whole scene at the bottom and extend the sky above it. */
+@media (max-aspect-ratio: 1/1) {
+  .hero {
+    background:
+      url("/hero-poster.jpg") center bottom / 110% auto no-repeat,
+      #4bccf4;
+    padding-bottom: 56vw;
+  }
+  .hero-video {
+    inset: auto auto 0 -5vw;
+    width: 110vw;
+    height: auto;
+    object-fit: initial;
+  }
+  .hero-sky-fade {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 46vw;
+    height: 17vw;
+    background: linear-gradient(#4bccf4 15%, rgb(75 204 244 / 0));
+  }
+  .hero-content {
+    margin-top: 0;
+  }
+  .hero-title {
+    font-size: min(14vw, 96px);
+    text-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-video {
+    display: none;
+  }
+  .hero-content {
+    animation: none;
   }
 }

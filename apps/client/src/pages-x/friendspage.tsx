@@ -15,8 +15,8 @@ import { useAuth } from "@/providers/auth-provider";
 const SEARCH_DELAY_MS = 300;
 
 const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="rounded-brut-lg border-[3px] border-ink bg-paper p-4 shadow-brut sm:p-5">
-    <h2 className="mb-3 font-mono text-xs font-bold uppercase tracking-widest">{title}</h2>
+  <section className="glass rounded-3xl p-5 sm:p-6">
+    <h2 className="mb-3 font-display text-2xl">{title}</h2>
     {children}
   </section>
 );
@@ -25,7 +25,7 @@ const PlayerRow = ({ user, children }: { user: SearchUser; children?: React.Reac
   <li className="flex items-center justify-between gap-3 py-2">
     <Link href={`/profile/${encodeURIComponent(user.username)}`} className="flex min-w-0 items-center gap-3 hover:underline">
       <Avatar name={user.username} size="sm" />
-      <span className="truncate font-bold">{user.username}</span>
+      <span className="truncate font-semibold">{user.username}</span>
     </Link>
     {children}
   </li>
@@ -67,13 +67,13 @@ const PlayerSearch = () => {
       <div className="relative">
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by username" icon={<FaSearch />} />
         {query && (
-          <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer">
+          <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-ink/50 hover:text-ink">
             <IoClose size={20} />
           </button>
         )}
       </div>
       {trimmed && (
-        <ul className="mt-2 divide-y-2 divide-ink/10">
+        <ul className="mt-2 divide-y divide-ink/8">
           {visible.map((u) => (
             <PlayerRow key={u.id} user={u} />
           ))}
@@ -108,14 +108,14 @@ const FriendsPage = () => {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <h1 className="font-display text-3xl">Friends</h1>
+      <h1 className="font-display text-5xl leading-none">Friends</h1>
 
       <PlayerSearch />
 
       {error && !data && (
         <p className="text-sm font-medium">
           {error.message}{" "}
-          <button onClick={reload} className="cursor-pointer underline">
+          <button onClick={reload} className="cursor-pointer underline underline-offset-4">
             Retry
           </button>
         </p>
@@ -123,7 +123,7 @@ const FriendsPage = () => {
 
       {!!data?.incoming.length && (
         <Card title={`Requests (${data.incoming.length})`}>
-          <ul className="divide-y-2 divide-ink/10">
+          <ul className="divide-y divide-ink/8">
             {data.incoming.map((u) => (
               <PlayerRow key={u.id} user={u}>
                 <div className="flex shrink-0 gap-2">
@@ -145,10 +145,10 @@ const FriendsPage = () => {
         {loading && !data ? (
           <p className="text-sm text-ink/60">Loading…</p>
         ) : data?.friends.length ? (
-          <ul className="divide-y-2 divide-ink/10">
+          <ul className="divide-y divide-ink/8">
             {data.friends.map((u) => (
               <PlayerRow key={u.id} user={u}>
-                <span className="font-mono text-xs text-ink/60">since {new Date(u.since).toLocaleDateString()}</span>
+                <span className="text-xs text-ink/55">since {new Date(u.since).toLocaleDateString()}</span>
               </PlayerRow>
             ))}
           </ul>

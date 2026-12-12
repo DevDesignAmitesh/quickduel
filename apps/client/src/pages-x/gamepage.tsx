@@ -48,7 +48,7 @@ const AnswerForm = ({
           Go
         </Button>
       </div>
-      <p className={`h-5 text-center text-sm font-bold ${wrong ? "text-brand-pink" : "text-transparent"}`}>Wrong — try again</p>
+      <p className={`h-5 text-center text-sm font-semibold ${wrong ? "text-[#b3264a]" : "text-transparent"}`}>Wrong — try again</p>
     </form>
   );
 };
@@ -57,10 +57,10 @@ const PlayerCard = ({ player, align, note }: { player: GamePlayer; align: "left"
   <div className={`flex min-w-0 flex-1 items-center gap-3 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
     <Avatar name={player.username} />
     <div className="min-w-0">
-      <p className="truncate text-sm font-bold">{player.username}</p>
-      <p className="font-mono text-xs text-ink/60">{note ?? player.rating}</p>
+      <p className="truncate text-sm font-semibold">{player.username}</p>
+      <p className="text-xs text-ink/55 tabular-nums">{note ?? player.rating}</p>
     </div>
-    <p className="mx-1 font-mono text-3xl font-bold">{player.score}</p>
+    <p className="mx-1 font-display text-5xl leading-none tabular-nums">{player.score}</p>
   </div>
 );
 
@@ -82,23 +82,23 @@ const GamePage = ({
   /** result of the last answer to `question`; `seq` is unique per result */
   feedback?: { ok: boolean; seq: number } | null;
 }) => (
-  <div className="flex min-h-screen w-full justify-center bg-grid px-4 py-6">
+  <div className="flex min-h-screen w-full justify-center px-4 py-6">
     {isTimeUp && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-4">
-        <div className="rounded-brut-lg border-[3px] border-ink bg-brand-yellow px-8 py-10 text-center shadow-brut-lg">
-          <p className="font-display text-4xl">Time&apos;s up!</p>
-          <p className="mt-2 font-medium">Counting the score…</p>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 px-4 backdrop-blur-sm">
+        <div className="tint-sun rounded-3xl border border-white px-10 py-10 text-center shadow-lift">
+          <p className="font-display text-6xl leading-none italic">Time&apos;s up!</p>
+          <p className="mt-3 font-medium text-ink/75">Counting the score…</p>
         </div>
       </div>
     )}
 
     <div className="flex w-full max-w-2xl flex-col gap-6">
       {/* scoreboard */}
-      <div className="flex items-center gap-3 rounded-brut-lg border-[3px] border-ink bg-paper p-3 shadow-brut sm:p-4">
+      <div className="glass flex items-center gap-3 rounded-full p-2 pr-5 pl-2 sm:p-3 sm:pr-6">
         <PlayerCard player={me} align="left" />
         <div
-          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-ink font-mono text-xl font-bold ${
-            secondsLeft <= 10 ? "bg-brand-pink" : "bg-brand-yellow"
+          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full font-mono text-xl font-bold shadow-soft ring-4 ring-white tabular-nums transition-colors ${
+            secondsLeft <= 10 ? "bg-rose text-white" : "bg-sun text-ink"
           }`}
         >
           {secondsLeft}
@@ -107,17 +107,17 @@ const GamePage = ({
       </div>
 
       {/* question */}
-      <div className="grid flex-1 place-items-center rounded-brut-lg border-[3px] border-ink bg-paper py-16 shadow-brut">
+      <div className="glass grid flex-1 place-items-center rounded-3xl py-16">
         {question ? (
           <div className="flex items-end gap-4 font-mono text-5xl font-bold sm:text-6xl">
             <span>{OPERATION_SYMBOL[question.operation]}</span>
-            <div className="flex flex-col items-end border-b-4 border-ink pb-2">
+            <div className="flex flex-col items-end border-b-4 border-ink/80 pb-2">
               <span>{question.operand1}</span>
               <span>{question.operand2}</span>
             </div>
           </div>
         ) : (
-          <p className="font-mono text-ink/50">…</p>
+          <p className="font-display text-3xl text-ink/40 italic">…</p>
         )}
       </div>
 

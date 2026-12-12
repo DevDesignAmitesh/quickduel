@@ -16,11 +16,11 @@ interface InputProps {
 
 export const Input = ({ value, onChange, placeholder, icon, type = "text", autoFocus, disabled, inputMode, big, ...rest }: InputProps) => (
   <label
-    className={`flex w-full items-center gap-3 rounded-brut border-[3px] border-ink bg-paper px-4 transition-shadow focus-within:shadow-brut-sm ${
+    className={`flex w-full items-center gap-3 rounded-2xl border border-ink/10 bg-white/90 px-4 shadow-[inset_0_1px_2px_rgb(18_38_58/0.06)] transition focus-within:border-sky focus-within:ring-4 focus-within:ring-sky/25 ${
       big ? "h-16" : "h-12"
     } ${disabled ? "opacity-60" : ""}`}
   >
-    {icon && <span className="flex items-center text-ink/60">{icon}</span>}
+    {icon && <span className="flex items-center text-ink/45">{icon}</span>}
     <input
       autoFocus={autoFocus && !disabled}
       disabled={disabled}
@@ -30,8 +30,8 @@ export const Input = ({ value, onChange, placeholder, icon, type = "text", autoF
       onChange={onChange}
       placeholder={placeholder}
       aria-label={rest["aria-label"] ?? placeholder}
-      className={`min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:text-ink/40 disabled:cursor-not-allowed ${
-        big ? "text-center font-mono text-2xl" : "text-[15px]"
+      className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink/35 disabled:cursor-not-allowed ${
+        big ? "text-center font-mono text-2xl font-semibold" : "text-[15px]"
       }`}
     />
   </label>

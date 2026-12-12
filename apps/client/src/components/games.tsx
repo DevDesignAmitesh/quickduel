@@ -15,17 +15,15 @@ const CardBody = ({ mode, live }: { mode: GameMode; live: boolean }) => {
   return (
     <>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-2xl">{display.title}</h3>
+        <h3 className="font-display text-3xl leading-none">{display.title}</h3>
         {live ? (
-          <span className="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide">Play</span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Play →</span>
         ) : (
-          <span className="rounded-full border-2 border-ink bg-ink px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-cream">
-            Coming soon
-          </span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink/70">Coming soon</span>
         )}
       </div>
-      <p className="mt-auto text-sm font-medium">{display.subtitle}</p>
-      <p className="font-mono text-xs text-ink/70">
+      <p className="mt-auto text-sm font-medium text-ink/80">{display.subtitle}</p>
+      <p className="text-xs text-ink/60 tabular-nums">
         {mode.durationS}s · {mode.players} players
       </p>
     </>
@@ -33,14 +31,14 @@ const CardBody = ({ mode, live }: { mode: GameMode; live: boolean }) => {
 };
 
 export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => (
-  <section className="mt-8">
-    <h2 className="mb-4 font-display text-2xl">Games</h2>
+  <section className="mt-10">
+    <h2 className="mb-4 font-display text-4xl">Games</h2>
 
     {error && (
       <div className="mb-4 flex items-center gap-3 text-sm font-medium">
         <p>{error}</p>
         {onRetry && (
-          <button onClick={onRetry} className="cursor-pointer underline">
+          <button onClick={onRetry} className="cursor-pointer underline underline-offset-4">
             Retry
           </button>
         )}
@@ -48,8 +46,7 @@ export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => (
     )}
 
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
-      {loading &&
-        [0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-brut-lg border-[3px] border-ink/20 bg-paper" />)}
+      {loading && [0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-white/60" />)}
 
       {!loading &&
         // live modes first
@@ -57,13 +54,13 @@ export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => (
           .filter((m) => gameModeDisplay[m.name]) // skip modes this client doesn't know yet
           .sort((a, b) => Number(isLiveMode(b.name)) - Number(isLiveMode(a.name)))
           .map((mode) => {
-            const base = `flex h-40 flex-col gap-1 rounded-brut-lg border-[3px] border-ink p-5 ${gameModeDisplay[mode.name].color}`;
+            const base = `flex h-44 flex-col gap-1 rounded-3xl border border-white/80 p-6 shadow-soft ${gameModeDisplay[mode.name].color}`;
             return isLiveMode(mode.name) ? (
-              <Link key={mode.id} href={`/game/new/search?mode=${mode.name}`} className={`${base} brut-press shadow-brut`}>
+              <Link key={mode.id} href={`/game/new/search?mode=${mode.name}`} className={`${base} lift`}>
                 <CardBody mode={mode} live />
               </Link>
             ) : (
-              <div key={mode.id} aria-disabled className={`${base} cursor-not-allowed opacity-45 grayscale`}>
+              <div key={mode.id} aria-disabled className={`${base} cursor-not-allowed opacity-55 saturate-50`}>
                 <CardBody mode={mode} live={false} />
               </div>
             );

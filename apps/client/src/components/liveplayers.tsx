@@ -13,8 +13,8 @@ export const LivePlayers = () => {
 
   return (
     <section>
-      <p className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest">
-        <span className="h-2.5 w-2.5 rounded-full border-2 border-ink bg-brand-lime" />
+      <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-ink/80 shadow-soft">
+        <span className={`h-2 w-2 rounded-full ${state.online === null ? "animate-pulse bg-sun" : "bg-grass shadow-[0_0_0_3px_rgb(124_201_67/0.3)]"}`} />
         {state.online === null ? "Connecting…" : `${state.online} online now`}
       </p>
 
@@ -28,9 +28,9 @@ export const LivePlayers = () => {
                 <Link href={`/profile/${encodeURIComponent(name)}`} className="group flex w-16 flex-col items-center gap-1.5" title={`View ${name}'s profile`}>
                   <span className="relative transition-transform group-hover:-translate-y-0.5">
                     <Avatar name={name} />
-                    <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-ink bg-brand-lime" />
+                    <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-grass" />
                   </span>
-                  <span className="w-full truncate text-center text-xs font-bold group-hover:underline">{name}</span>
+                  <span className="w-full truncate text-center text-xs font-semibold group-hover:underline">{name}</span>
                 </Link>
               </li>
             ))}

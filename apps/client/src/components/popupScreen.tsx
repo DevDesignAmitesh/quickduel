@@ -58,20 +58,35 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
   };
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-4">
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 px-4 backdrop-blur-sm">
       <form
         onSubmit={submit}
         noValidate
         onClick={(e) => e.stopPropagation()}
-        className="relative flex w-full max-w-md flex-col gap-5 rounded-brut-lg border-[3px] border-ink bg-paper p-6 shadow-brut-lg sm:p-8"
+        className="relative flex w-full max-w-md flex-col gap-5 rounded-3xl border border-white bg-white/90 p-7 text-left shadow-lift backdrop-blur-xl sm:p-9"
       >
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 cursor-pointer">
-          <IoClose size={24} />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-4 right-4 grid h-9 w-9 cursor-pointer place-items-center rounded-full text-ink/60 transition hover:bg-sky-50 hover:text-ink"
+        >
+          <IoClose size={22} />
         </button>
 
         <div>
-          <h2 className="font-display text-3xl">{isLogin ? "Welcome back" : "Create account"}</h2>
-          <p className="mt-1 text-sm text-ink/70">{isLogin ? "Sign in to keep playing." : "Pick a password and start a duel."}</p>
+          <h2 className="font-display text-4xl leading-none">
+            {isLogin ? (
+              <>
+                Welcome <em>back</em>
+              </>
+            ) : (
+              <>
+                Start <em>playing</em>
+              </>
+            )}
+          </h2>
+          <p className="mt-2 text-sm text-ink/65">{isLogin ? "Sign in to keep playing." : "Pick a password and start a duel."}</p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -95,7 +110,7 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
         </div>
 
         {error && (
-          <p role="alert" className="rounded-brut-sm border-2 border-ink bg-brand-pink/30 px-3 py-2 text-sm font-medium">
+          <p role="alert" className="rounded-2xl bg-rose/12 px-4 py-2.5 text-sm font-medium text-[#b3264a]">
             {error}
           </p>
         )}
@@ -104,7 +119,7 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
           {submitting ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
         </Button>
 
-        <button type="button" onClick={switchMode} className="cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+        <button type="button" onClick={switchMode} className="cursor-pointer text-sm font-medium text-ink/70 underline-offset-4 hover:text-ink hover:underline">
           {isLogin ? "New here? Create an account" : "Already have an account? Sign in"}
         </button>
       </form>

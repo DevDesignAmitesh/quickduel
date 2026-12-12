@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Games: stop scrolling, start playing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="preload" as="image" href="hero-poster.jpg" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Inter", system-ui, sans-serif; color: #12263a; overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+  .hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; display: grid; place-items: center;
+          background: #4bccf4 url("hero-poster.jpg") center top / cover no-repeat; }
+
+  /* Looping background video; the poster frame shows while it loads */
+  .hero-video { position: absolute; inset: 0; width: 100%; height: 100%;
+                object-fit: cover; object-position: center top; }
+  .sky-fade { display: none; }
+
+  /* Headline centered on the page */
+  .content { position: relative; z-index: 1; text-align: center; padding: 0 24px; margin-top: -8vh;
+             display: flex; flex-direction: column; align-items: center;
+             animation: rise 1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
+       font-size: min(6.8vw, 13vh); line-height: .95; letter-spacing: -.02em;
+       text-shadow: 0 0 30px rgba(255,255,255,.55), 0 0 60px rgba(255,255,255,.35); }
+  h1 em { font-style: italic; }
+  .btn { margin-top: 3.2vh; display: inline-flex; align-items: center; height: 46px; padding: 0 26px; border-radius: 999px;
+         background: #12263a; color: #fff; font-weight: 600; font-size: 15px; text-decoration: none;
+         box-shadow: 0 8px 24px rgba(18,38,58,.25); transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
+
+  /* Portrait screens: a full-screen crop would cut out the phones and the students,
+     so show the whole scene at the bottom and extend the sky above it for the text. */
+  @media (max-aspect-ratio: 1/1) {
+    .hero {
+      background:
+        url("hero-poster.jpg") center bottom / 110% auto no-repeat,
+        #4bccf4;
+      padding-bottom: 56vw;
+    }
+    .hero-video { inset: auto auto 0 -5vw; width: 110vw; height: auto; object-fit: initial; }
+    .sky-fade { display: block; position: absolute; left: 0; right: 0; bottom: 46vw; height: 17vw;
+                background: linear-gradient(#4bccf4 15%, rgba(75,204,244,0)); }
+    .content { margin-top: 0; }
+    h1 { font-size: min(14vw, 96px); text-shadow: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; }
+    .hero-video { display: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="hero">
+    <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="hero-poster.jpg"
+           aria-hidden="true" disablepictureinpicture>
+      <source src="hero.mp4" type="video/mp4" />
+    </video>
+    <div class="sky-fade" aria-hidden="true"></div>
+    <div class="content">
+      <h1>Stop scrolling.<br /><em>Start playing.</em></h1>
+      <a href="/play" class="btn">Play now</a>
+    </div>
+  </main>
+</body>
+</html>

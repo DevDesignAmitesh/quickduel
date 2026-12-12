@@ -33,13 +33,13 @@ const OnlineSearchPage = ({ mode }: { mode: string }) => {
     router.push("/home");
   };
 
-  let label = "SEARCHING FOR OPPONENT";
-  if (status === "connecting" || status === "reconnecting") label = "CONNECTING";
-  if (error?.code === "ALREADY_IN_GAME") label = "REJOINING YOUR GAME";
+  let label = "Searching for an opponent";
+  if (status === "connecting" || status === "reconnecting") label = "Connecting";
+  if (error?.code === "ALREADY_IN_GAME") label = "Rejoining your game";
   // The gateway couldn't queue us (a server-side error): offer a retry.
   const failed = status === "open" && error?.code === "INTERNAL" && !state.searching && !liveGid;
-  if (failed) label = "COULDN'T JOIN THE QUEUE";
-  if (liveGid) label = "OPPONENT FOUND";
+  if (failed) label = "Couldn't join the queue";
+  if (liveGid) label = "Opponent found!";
 
   if (!supported) {
     return (
@@ -63,21 +63,27 @@ const OnlineSearchPage = ({ mode }: { mode: string }) => {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center gap-10 bg-grid px-4 py-10">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center gap-10 px-4 py-10">
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="font-display text-2xl sm:text-3xl">{label}</p>
-        {state.online !== null && <p className="font-mono text-xs uppercase tracking-widest text-ink/60">{state.online} online</p>}
+        <p className="font-display text-4xl sm:text-5xl">{label}</p>
+        {state.online !== null && (
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-ink/75 shadow-soft">
+            <span className="h-2 w-2 rounded-full bg-grass" />
+            {state.online} online
+          </p>
+        )}
       </div>
 
       {/* radar */}
-      <div className="relative grid h-64 w-64 place-items-center rounded-full border-[3px] border-ink bg-paper shadow-brut">
-        <div className="absolute h-44 w-44 rounded-full border-2 border-dashed border-ink/30" />
-        <div className="absolute h-24 w-24 rounded-full border-2 border-dashed border-ink/30" />
+      <div className="glass relative grid h-64 w-64 place-items-center rounded-full">
+        <div className="absolute h-64 w-64 animate-ping rounded-full bg-sky/15 [animation-duration:2.4s]" />
+        <div className="absolute h-44 w-44 rounded-full border border-dashed border-sky-deep/40" />
+        <div className="absolute h-24 w-24 rounded-full border border-dashed border-sky-deep/40" />
         <div className="absolute inset-0 animate-spin-slow">
-          <div className="absolute top-1/2 left-1/2 h-1/2 w-1 origin-top -translate-x-1/2 rounded-full bg-ink" />
-          <div className="absolute bottom-6 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-ink bg-brand-yellow" />
+          <div className="absolute top-1/2 left-1/2 h-1/2 w-0.5 origin-top -translate-x-1/2 rounded-full bg-linear-to-b from-sky-deep/70 to-transparent" />
+          <div className="absolute bottom-6 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-sun shadow-[0_0_0_5px_rgb(247_164_64/0.3)]" />
         </div>
-        <div className="relative rounded-brut border-[3px] border-ink bg-cream px-3 py-1">
+        <div className="relative rounded-full bg-white px-5 py-1.5 shadow-soft">
           <Logo link={false} />
         </div>
       </div>
