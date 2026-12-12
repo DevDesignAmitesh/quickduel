@@ -48,6 +48,13 @@ export class HashRing {
   }
 }
 
+export type GameServerRingOptions = {
+  /** only count nodes passing this (tests use it to ignore a dev server on the same redis) */
+  filter?: (nodeId: string) => boolean;
+  /** called after the node list changed (spec 18: survivors look for rooms of nodes that left) */
+  onChange?: (prev: readonly string[], next: readonly string[]) => void;
+};
+
 /**
  * Keeps a HashRing of the live game servers, rebuilt (every `intervalMs`)
  * only when the node list changed.
@@ -55,11 +62,29 @@ export class HashRing {
 export class GameServerRing {
   private ring = new HashRing([]);
   private timer: ReturnType<typeof setInterval> | null = null;
+  private readonly listeners: NonNullable<GameServerRingOptions["onChange"]>[] = [];
 
   constructor(
     private readonly redis: Redis = RedisManager.getInstance().client,
     private readonly intervalMs = 1000,
-  ) {}
+    private readonly opts: GameServerRingOptions = {},
+  ) {
+    if (opts.onChange) this.listeners.push(opts.onChange);
+  }
+
+  /** Adds a listener for node-list changes. */
+  onChange(fn: NonNullable<GameServerRingOptions["onChange"]>): void {
+    this.listeners.push(fn);
+  }
+
+  get nodes(): readonly string[] {
+    return this.ring.nodes;
+  }
+
+  /** False for nodes the `filter` option leaves out. */
+  accepts(nodeId: string): boolean {
+    return this.opts.filter?.(nodeId) ?? true;
+  }
 
   async start(): Promise<void> {
     await this.refresh();
@@ -74,10 +99,19 @@ export class GameServerRing {
   }
 
   async refresh(): Promise<void> {
-    const ids = await liveNodeIds(this.redis, gameServerKeys.nodes(), gameServerKeys.node);
+    let ids = await liveNodeIds(this.redis, gameServerKeys.nodes(), gameServerKeys.node);
+    if (this.opts.filter) ids = ids.filter(this.opts.filter);
     if (ids.join(",") !== this.ring.nodes.join(",")) {
       console.log(`[ring] game servers: [${ids.join(", ")}]`);
+      const prev = this.ring.nodes;
       this.ring = new HashRing(ids);
+      for (const fn of this.listeners) {
+        try {
+          fn(prev, this.ring.nodes);
+        } catch (err) {
+          console.error("[ring] onChange listener failed:", err);
+        }
+      }
     }
   }
 

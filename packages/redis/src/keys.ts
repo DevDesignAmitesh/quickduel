@@ -32,6 +32,8 @@ export const gatewayTtl = {
 export const gameServerKeys = {
   nodes: () => "gameserver:nodes",
   node: (nodeId: string) => `gameserver:node:${nodeId}`,
+  /** SET of the room ids a game server owns (spec 18), so survivors find a dead node's rooms */
+  rooms: (nodeId: string) => `gameserver:${nodeId}:rooms`,
 };
 
 export const gameServerTtl = {
@@ -54,6 +56,10 @@ export const rtKeys = {
   matchmakerLock: () => "lock:matchmaker",
   /** JSON snapshot of a live / just-ended room */
   room: (gameId: string) => `room:${gameId}`,
+  /** `{nodeId}:{epoch}` of the game server that owns the room now; expires unless renewed */
+  roomLease: (gameId: string) => `room:${gameId}:lease`,
+  /** highest epoch ever granted for the room (the write fence); outlives the lease */
+  roomEpoch: (gameId: string) => `room:${gameId}:epoch`,
 };
 
 /** Pub/sub channels: each gateway / game server subscribes to its own. */
@@ -72,4 +78,7 @@ export const rtTtl = {
   userName: 3600,
   roomAfterEnd: 600,
   matchmakerLockMs: 3000,
+  /** room ownership lease (spec 18): how long it lives without renewal, and how often the owner renews */
+  leaseMs: 5000,
+  leaseRenewMs: 1500,
 };

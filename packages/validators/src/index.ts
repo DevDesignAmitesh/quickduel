@@ -7,6 +7,7 @@ export {
   frame,
   gameServerMessageSchema,
   gatewayMessageSchema,
+  MAX_FORWARD_HOPS,
   message,
   ONLINE_SAMPLE,
   parseMessage,

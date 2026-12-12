@@ -34,9 +34,15 @@ export class Heartbeat {
     }, this.opts.intervalMs);
   }
 
-  async stop(): Promise<void> {
+  /** Stops beating but leaves the key to expire, as a crash would (tests). */
+  halt(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+
+  /** Clean stop: deregisters at once, so others see the node gone without waiting for the TTL. */
+  async stop(): Promise<void> {
+    this.halt();
     await this.redis.multi().del(this.opts.key).srem(this.opts.setKey, this.opts.nodeId).exec();
   }
 

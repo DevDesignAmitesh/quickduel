@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Redis } from "ioredis";
-import { rtKeys, rtTtl } from "./keys.ts";
+import { gameServerKeys, rtKeys, rtTtl } from "./keys.ts";
 
 /**
  * A Lua script run with EVALSHA, falling back to EVAL the first time
@@ -103,6 +103,161 @@ if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
 redis.call('PEXPIRE', KEYS[1], ARGV[2])
 return 1
 `);
+
+// ---------- room ownership (spec 18) ----------
+// lease = `{nodeId}:{epoch}` with a short PX; epoch key = highest epoch ever granted (the fence).
+
+// KEYS: lease, epoch, index   ARGV: holder (`node:1`), leaseMs, gid, epochTtlSeconds
+// -> 1 acquired with epoch 1, 0 the room already has an epoch (duplicate CREATE_ROOM)
+const LEASE_CREATE = new LuaScript(`
+if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+redis.call('SET', KEYS[2], 1, 'EX', ARGV[4])
+redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+redis.call('SADD', KEYS[3], ARGV[3])
+return 1
+`);
+
+// KEYS: lease, epoch, room, index   ARGV: nodeId, leaseMs, gid
+// -> {1, epoch, snapshot} taken | {0, holder, pttl} lease still alive | {-1} no snapshot
+const LEASE_TAKEOVER = new LuaScript(`
+local holder = redis.call('GET', KEYS[1])
+if holder then return {0, holder, redis.call('PTTL', KEYS[1])} end
+local snap = redis.call('GET', KEYS[3])
+if not snap then return {-1} end
+local e = (tonumber(redis.call('GET', KEYS[2])) or 0) + 1
+local ttl = redis.call('TTL', KEYS[3])
+if ttl > 0 then redis.call('SET', KEYS[2], e, 'EX', ttl) else redis.call('SET', KEYS[2], e) end
+redis.call('SET', KEYS[1], ARGV[1] .. ':' .. e, 'PX', ARGV[2])
+redis.call('SADD', KEYS[4], ARGV[3])
+return {1, e, snap}
+`);
+
+// KEYS: lease, epoch   ARGV: holder, epoch, leaseMs
+// -> 1 renewed (or re-set: it lapsed but nobody took over), 0 ownership lost
+const LEASE_RENEW = new LuaScript(`
+local v = redis.call('GET', KEYS[1])
+if v == ARGV[1] then
+  redis.call('PEXPIRE', KEYS[1], ARGV[3])
+  return 1
+end
+if not v and tonumber(redis.call('GET', KEYS[2])) == tonumber(ARGV[2]) then
+  redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[3])
+  return 1
+end
+return 0
+`);
+
+// KEYS: lease, index   ARGV: holder, gid, dropFromIndex ('1' | '0')   -> 1 lease deleted, 0 not ours
+const LEASE_RELEASE = new LuaScript(`
+local n = 0
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('DEL', KEYS[1])
+  n = 1
+end
+if ARGV[3] == '1' then redis.call('SREM', KEYS[2], ARGV[2]) end
+return n
+`);
+
+// KEYS: epoch, room   ARGV: epoch, snapshot ('' = none), ttlSeconds, then channel, payload, channel, payload...
+// -> 1 written + published, 0 refused (a newer owner holds a higher epoch; nothing written or sent)
+const FENCED_FLUSH = new LuaScript(`
+local stored = tonumber(redis.call('GET', KEYS[1])) or 0
+if stored > tonumber(ARGV[1]) then return 0 end
+if ARGV[2] ~= '' then
+  redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3])
+  redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[3])
+end
+for i = 4, #ARGV, 2 do
+  redis.call('PUBLISH', ARGV[i], ARGV[i + 1])
+end
+return 1
+`);
+
+export type TakeoverResult =
+  | { status: "TAKEN"; epoch: number; snapshot: string }
+  | { status: "HELD"; holder: string; pttlMs: number }
+  | { status: "NO_SNAPSHOT" };
+
+/** The lease value: `{nodeId}:{epoch}`. */
+export function leaseHolder(nodeId: string, epoch: number): string {
+  return `${nodeId}:${epoch}`;
+}
+
+/** `gs-1:3` -> { nodeId: "gs-1", epoch: 3 } (node ids may contain ':', the epoch never does). */
+export function parseLeaseHolder(holder: string): { nodeId: string; epoch: number } {
+  const i = holder.lastIndexOf(":");
+  return { nodeId: holder.slice(0, i), epoch: Number(holder.slice(i + 1)) };
+}
+
+/** Room ownership scripts (spec 18). Every one is atomic. */
+export const leaseScripts = {
+  /** CREATE_ROOM: epoch 1, lease, index entry. False if the room already has an epoch. */
+  async create(
+    redis: Redis,
+    p: { gid: string; nodeId: string; leaseMs: number; epochTtlSeconds: number },
+  ): Promise<boolean> {
+    const res = await LEASE_CREATE.run(
+      redis,
+      [rtKeys.roomLease(p.gid), rtKeys.roomEpoch(p.gid), gameServerKeys.rooms(p.nodeId)],
+      [leaseHolder(p.nodeId, 1), p.leaseMs, p.gid, p.epochTtlSeconds],
+    );
+    return res === 1;
+  },
+
+  /** Takes a room whose lease has expired (epoch + 1) and returns its snapshot, atomically. */
+  async takeover(redis: Redis, p: { gid: string; nodeId: string; leaseMs: number }): Promise<TakeoverResult> {
+    const res = (await LEASE_TAKEOVER.run(
+      redis,
+      [rtKeys.roomLease(p.gid), rtKeys.roomEpoch(p.gid), rtKeys.room(p.gid), gameServerKeys.rooms(p.nodeId)],
+      [p.nodeId, p.leaseMs, p.gid],
+    )) as [number, ...unknown[]];
+    if (res[0] === 1) return { status: "TAKEN", epoch: Number(res[1]), snapshot: String(res[2]) };
+    if (res[0] === 0) return { status: "HELD", holder: String(res[1]), pttlMs: Math.max(0, Number(res[2])) };
+    return { status: "NO_SNAPSHOT" };
+  },
+
+  /** Keeps the lease alive; false means another node owns the room now. */
+  async renew(redis: Redis, p: { gid: string; nodeId: string; epoch: number; leaseMs: number }): Promise<boolean> {
+    const res = await LEASE_RENEW.run(
+      redis,
+      [rtKeys.roomLease(p.gid), rtKeys.roomEpoch(p.gid)],
+      [leaseHolder(p.nodeId, p.epoch), p.epoch, p.leaseMs],
+    );
+    return res === 1;
+  },
+
+  /** Deletes the lease if it is still ours; optionally drops the room from our index. */
+  async release(
+    redis: Redis,
+    p: { gid: string; nodeId: string; epoch: number; dropFromIndex: boolean },
+  ): Promise<boolean> {
+    const res = await LEASE_RELEASE.run(
+      redis,
+      [rtKeys.roomLease(p.gid), gameServerKeys.rooms(p.nodeId)],
+      [leaseHolder(p.nodeId, p.epoch), p.gid, p.dropFromIndex ? "1" : "0"],
+    );
+    return res === 1;
+  },
+
+  /**
+   * Writes the snapshot and publishes the frames only if no newer owner exists
+   * (stored epoch <= ours). With no snapshot and no frames it is a plain fence check.
+   */
+  async fencedFlush(
+    redis: Redis,
+    p: {
+      gid: string;
+      epoch: number;
+      snapshot?: { value: string; ttlSeconds: number };
+      publishes?: [channel: string, payload: string][];
+    },
+  ): Promise<boolean> {
+    const args: (string | number)[] = [p.epoch, p.snapshot?.value ?? "", p.snapshot?.ttlSeconds ?? 0];
+    for (const [channel, payload] of p.publishes ?? []) args.push(channel, payload);
+    const res = await FENCED_FLUSH.run(redis, [rtKeys.roomEpoch(p.gid), rtKeys.room(p.gid)], args);
+    return res === 1;
+  },
+};
 
 export type SearchJoinResult = "JOINED" | "ALREADY_SEARCHING" | "ALREADY_IN_GAME";
 

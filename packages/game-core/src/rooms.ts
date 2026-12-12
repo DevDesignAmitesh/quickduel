@@ -36,7 +36,8 @@ export class RoomManager {
 
   private readonly rooms = new Map<string, Room>();
 
-  private constructor(
+  /** Prefer getInstance(); a separate instance is for running two game servers in one process (tests). */
+  constructor(
     private readonly questions = QuestionManager.getInstance(),
   ) {}
 
@@ -62,6 +63,21 @@ export class RoomManager {
     };
     this.rooms.set(id, room);
     return room;
+  }
+
+  /**
+   * Puts back a room rebuilt from a snapshot (crash takeover). Throws if the id is taken.
+   * JSON turns Infinity into null, so a missing fastestAnswerMs becomes Infinity again.
+   */
+  restoreRoom(room: Room): Room {
+    if (this.rooms.has(room.id)) throw new Error(`room ${room.id} already exists`);
+    const players: Record<string, Player> = {};
+    for (const [uid, p] of Object.entries(room.players)) {
+      players[uid] = { ...p, fastestAnswerMs: typeof p.fastestAnswerMs === "number" ? p.fastestAnswerMs : Infinity };
+    }
+    const restored: Room = { id: room.id, seed: room.seed, endAt: room.endAt, status: room.status, players };
+    this.rooms.set(room.id, restored);
+    return restored;
   }
 
   getRoom(id: string): Room | null {

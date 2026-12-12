@@ -33,6 +33,14 @@ export const roomPlayerSchema = z.object({
 });
 export type RoomPlayer = z.infer<typeof roomPlayerSchema>;
 
+/**
+ * How many times one game server forwarded the message to another (spec 18): a server
+ * that doesn't hold the room forwards it to the lease holder. Capped so it can't loop.
+ * The gateway never sets it.
+ */
+export const MAX_FORWARD_HOPS = 2;
+const hop = z.number().int().min(0).max(MAX_FORWARD_HOPS).optional();
+
 export const gameServerMessageSchema = z.discriminatedUnion("t", [
   z.object({
     t: z.literal("CREATE_ROOM"),
@@ -45,10 +53,10 @@ export const gameServerMessageSchema = z.discriminatedUnion("t", [
   }),
   z.object({
     t: z.literal("ANSWER"),
-    d: z.object({ uid: id, gid: id, qid: id, answer: z.number().finite(), rxTs: z.number() }),
+    d: z.object({ uid: id, gid: id, qid: id, answer: z.number().finite(), rxTs: z.number(), hop }),
   }),
-  z.object({ t: z.literal("RESUME"), d: z.object({ uid: id, gid: id }) }),
-  z.object({ t: z.literal("LEAVE"), d: z.object({ uid: id, gid: id }) }),
+  z.object({ t: z.literal("RESUME"), d: z.object({ uid: id, gid: id, hop }) }),
+  z.object({ t: z.literal("LEAVE"), d: z.object({ uid: id, gid: id, hop }) }),
 ]);
 export type GameServerMessage = z.infer<typeof gameServerMessageSchema>;
 

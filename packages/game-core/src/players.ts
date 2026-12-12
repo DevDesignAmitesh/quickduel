@@ -24,7 +24,8 @@ function newPlayer(userId: string, now: number): Player {
 export class PlayerManager {
   private static instance: PlayerManager | null = null;
 
-  private constructor(
+  /** Prefer getInstance(); pass a separate RoomManager to run two game servers in one process (tests). */
+  constructor(
     private readonly rooms = RoomManager.getInstance(),
     private readonly questions = QuestionManager.getInstance(),
   ) {}
