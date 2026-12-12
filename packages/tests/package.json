@@ -14,6 +14,7 @@
     "@repo/validators": "workspace:*",
     "gateway-server": "workspace:*",
     "http-backend": "workspace:*",
+    "load-bot": "workspace:*",
     "jsonwebtoken": "^9.0.3",
     "ws": "^8.18.3",
     "dotenv": "^17.2.3",

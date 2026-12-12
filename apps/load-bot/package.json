@@ -1,0 +1,30 @@
+{
+  "name": "load-bot",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./answer": "./src/answer.ts",
+    "./bot": "./src/bot.ts",
+    "./safety": "./src/safety.ts",
+    "./stats": "./src/stats.ts",
+    "./think": "./src/think.ts"
+  },
+  "scripts": {
+    "seed": "bun --env-file=../../.env src/seed.ts",
+    "run": "bun --env-file=../../.env src/run.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/db": "workspace:*",
+    "@repo/redis": "workspace:*",
+    "@repo/validators": "workspace:*",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/jsonwebtoken": "^9.0.10"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
