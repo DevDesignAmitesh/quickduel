@@ -136,6 +136,8 @@ model GamePlayer {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([gameId, userId])
-  @@index([userId, endedAt(sort: Desc)])
+  // Game history, newest first, keyset-paginated on (endedAt, gameId): gameId breaks ties
+  // between games that ended in the same millisecond, so each page is one index range scan.
+  @@index([userId, endedAt(sort: Desc), gameId(sort: Desc)])
   @@map("game_player")
 }

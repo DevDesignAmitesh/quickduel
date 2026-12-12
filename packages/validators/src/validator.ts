@@ -6,7 +6,7 @@ import {
   sendFriendRequestSchema,
   usernameParamSchema,
 } from "./friends.ts";
-import { gameIdParamSchema } from "./games.ts";
+import { gameHistoryQuerySchema, gameIdParamSchema } from "./games.ts";
 
 export type ValidationResult<T> = { success: true; data: T } | { success: false; message: string };
 
@@ -24,7 +24,7 @@ export class Validator {
       respondToRequest: respondFriendRequestSchema,
       search: searchUsersSchema,
     },
-    profile: { usernameParam: usernameParamSchema },
+    profile: { usernameParam: usernameParamSchema, gamesQuery: gameHistoryQuerySchema },
     games: { idParam: gameIdParamSchema },
   } as const;
 

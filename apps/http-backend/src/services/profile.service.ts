@@ -1,12 +1,12 @@
-import type { GameOutcome } from "@repo/db";
+import type { GameModeName, GameOutcome } from "@repo/db";
 import { CacheManager, cacheKeys, cacheTtl } from "@repo/redis";
+import { encodeHistoryCursor, GAME_HISTORY_DEFAULT_LIMIT, type GameHistoryCursor, type GameHistoryQuery } from "@repo/validators";
 import { HttpError } from "../lib/http-error.ts";
 import { followRepo } from "../repos/follow.repo.ts";
 import { gameRepo } from "../repos/game.repo.ts";
 import { ratingRepo } from "../repos/rating.repo.ts";
 import { userRepo } from "../repos/user.repo.ts";
 
-const RECENT_GAMES = 20;
 const cache = CacheManager.getInstance();
 
 // Cached values go through JSON, so dates are kept as ISO strings.
@@ -33,68 +33,68 @@ async function loadDetails(userId: string) {
   };
 }
 
+/** One game in a user's history, from their side. */
+export type HistoryItem = {
+  gameId: string;
+  mode: GameModeName;
+  opponent: { username: string } | null;
+  myScore: number;
+  opponentScore: number;
+  outcome: GameOutcome;
+  ratingDelta: number;
+  endedAt: string;
+};
+
+export type HistoryPage = { items: HistoryItem[]; nextCursor: string | null };
+
+/** Keyset page of a user's history: fetch one extra row to know whether another page exists. */
+async function historyPage(userId: string, after: GameHistoryCursor | undefined, limit: number): Promise<HistoryPage> {
+  const rows = await gameRepo.findHistoryPage(userId, after, limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    items: page.map((r) => ({
+      gameId: r.gameId,
+      mode: r.mode,
+      opponent: r.opponentUsername === null ? null : { username: r.opponentUsername },
+      myScore: r.correct,
+      opponentScore: r.opponentCorrect ?? 0,
+      outcome: r.outcome,
+      ratingDelta: r.ratingAfter - r.ratingBefore,
+      endedAt: new Date(r.endedAt).toISOString(),
+    })),
+    nextCursor: rows.length > limit && last ? encodeHistoryCursor({ endedAt: new Date(last.endedAt), gameId: last.gameId }) : null,
+  };
+}
+
 /** Not cached: changes after every game. */
 async function loadGames(userId: string) {
-  const [outcomes, recent] = await Promise.all([
+  const [outcomes, first] = await Promise.all([
     gameRepo.countOutcomes(userId),
-    gameRepo.findRecentForUser(userId, RECENT_GAMES),
+    historyPage(userId, undefined, GAME_HISTORY_DEFAULT_LIMIT),
   ]);
 
   const count = (o: GameOutcome) => outcomes.find((x) => x.outcome === o)?._count._all ?? 0;
   const stats = { wins: count("WIN"), losses: count("LOSS"), draws: count("DRAW") };
 
-  const recentGames = recent.map((g) => {
-    // 1v1: the only other player in the game (null if the row is missing).
-    const opp = g.game.players[0];
-    return {
-      gameId: g.game.id,
-      mode: g.game.gameMode.name,
-      category: g.game.gameMode.category,
-      endedAt: g.endedAt.toISOString(),
-      me: {
-        correct: g.correct,
-        wrong: g.wrong,
-        ratingBefore: g.ratingBefore,
-        ratingAfter: g.ratingAfter,
-        outcome: g.outcome,
-      },
-      opponent: opp
-        ? {
-            id: opp.user.id,
-            username: opp.user.username,
-            correct: opp.correct,
-            wrong: opp.wrong,
-            ratingBefore: opp.ratingBefore,
-            ratingAfter: opp.ratingAfter,
-            outcome: opp.outcome,
-          }
-        : null,
-    };
-  });
-
-  // Record against each opponent in the recent games.
-  type Record = { id: string; username: string; played: number; wins: number; losses: number; draws: number };
+  // Record against each opponent in the first page of games (usernames are unique).
+  type Record = { username: string; played: number; wins: number; losses: number; draws: number };
   const headToHead = new Map<string, Record>();
-  for (const { me, opponent } of recentGames) {
-    if (!opponent) continue;
-    const row = headToHead.get(opponent.id) ?? {
-      id: opponent.id,
-      username: opponent.username,
-      played: 0,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-    };
+  for (const g of first.items) {
+    if (!g.opponent) continue;
+    const row = headToHead.get(g.opponent.username) ?? { username: g.opponent.username, played: 0, wins: 0, losses: 0, draws: 0 };
     row.played++;
-    if (me.outcome === "WIN") row.wins++;
-    else if (me.outcome === "LOSS") row.losses++;
+    if (g.outcome === "WIN") row.wins++;
+    else if (g.outcome === "LOSS") row.losses++;
     else row.draws++;
-    headToHead.set(opponent.id, row);
+    headToHead.set(g.opponent.username, row);
   }
 
   return {
     stats: { played: stats.wins + stats.losses + stats.draws, ...stats },
-    recentGames,
+    // The first page of GET /profile/:username/games; continue from gamesNextCursor.
+    recentGames: first.items,
+    gamesNextCursor: first.nextCursor,
     headToHead: [...headToHead.values()].sort((a, b) => b.played - a.played),
   };
 }
@@ -130,5 +130,12 @@ export const profileService = {
       friendship: follow && { status: follow.status, sentByMe: follow.senderId === viewerId },
       ...games,
     };
+  },
+
+  /** GET /profile/:username/games: a keyset page of the user's history, newest first. */
+  async getGames(username: string, { cursor, limit }: GameHistoryQuery): Promise<HistoryPage> {
+    const userId = (await userRepo.findIdByUsername(username))?.id;
+    if (!userId) throw new HttpError(404, "user not found");
+    return historyPage(userId, cursor, limit);
   },
 };

@@ -29,9 +29,11 @@ export async function createFinishedGame(opts: {
   winner: { id: string; correct: number; wrong: number };
   loser: { id: string; correct: number; wrong: number };
   draw?: boolean;
+  /** default: now */
+  endedAt?: Date;
 }) {
   const mode = await prisma.gameMode.findUniqueOrThrow({ where: { name: "SPRINT_DUEL" } });
-  const endedAt = new Date();
+  const endedAt = opts.endedAt ?? new Date();
   const game = await prisma.game.create({
     data: {
       gameModeId: mode.id,

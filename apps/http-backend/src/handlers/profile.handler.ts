@@ -7,3 +7,4 @@ export const profileHandler = Router();
 profileHandler.use(auth);
 profileHandler.get("/whoami", profileController.whoami);
 profileHandler.get("/:username", profileController.getProfile);
+profileHandler.get("/:username/games", profileController.getGames);

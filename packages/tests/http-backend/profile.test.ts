@@ -48,6 +48,7 @@ describe("GET /profile/:username", () => {
       friendship: null,
       stats: { played: 0, wins: 0, losses: 0, draws: 0 },
       recentGames: [],
+      gamesNextCursor: null,
       headToHead: [],
     });
   });
@@ -97,16 +98,26 @@ describe("GET /profile/:username", () => {
     expect(p.stats).toEqual({ played: 3, wins: 1, losses: 1, draws: 1 });
     expect(p.recentGames).toHaveLength(3);
 
+    expect(p.gamesNextCursor).toBeNull();
     for (const g of p.recentGames) {
-      expect(Array.isArray(g.opponent)).toBe(false);
-      expect(g.opponent).toMatchObject({ id: opp.id, username: opp.username });
-      expect(g).toMatchObject({ mode: "SPRINT_DUEL", category: "MATHS" });
+      expect(g.opponent).toEqual({ username: opp.username });
+      expect(g.mode).toBe("SPRINT_DUEL");
     }
-    const win = p.recentGames.find((g: any) => g.me.outcome === "WIN");
-    expect(win.me).toEqual({ correct: 12, wrong: 2, ratingBefore: 1000, ratingAfter: 1016, outcome: "WIN" });
-    expect(win.opponent).toMatchObject({ correct: 9, wrong: 4, outcome: "LOSS" });
+    // Computed on the server, from my side: scores, outcome, rating change.
+    const win = p.recentGames.find((g: any) => g.outcome === "WIN");
+    expect(win).toEqual({
+      gameId: expect.any(String),
+      mode: "SPRINT_DUEL",
+      opponent: { username: opp.username },
+      myScore: 12,
+      opponentScore: 9,
+      outcome: "WIN",
+      ratingDelta: 16,
+      endedAt: expect.any(String),
+    });
+    expect(p.recentGames.find((g: any) => g.outcome === "LOSS")).toMatchObject({ myScore: 8, opponentScore: 10, ratingDelta: -16 });
 
-    expect(p.headToHead).toEqual([{ id: opp.id, username: opp.username, played: 3, wins: 1, losses: 1, draws: 1 }]);
+    expect(p.headToHead).toEqual([{ username: opp.username, played: 3, wins: 1, losses: 1, draws: 1 }]);
   });
 
   test("recent games are newest first", async () => {

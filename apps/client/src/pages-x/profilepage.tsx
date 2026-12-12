@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { Avatar } from "@/components/avatar";
 import { Button, ButtonLink } from "@/components/buttons";
 import { LoadingScreen } from "@/components/loadingScreen";
 import { useApi } from "@/hooks/useApi";
 import { friendsApi, profileApi } from "@/lib/api/endpoints";
-import type { GameOutcome, Profile } from "@/lib/api/types";
+import type { GameOutcome, HistoryItem, Profile } from "@/lib/api/types";
 import { gameModeDisplay } from "@/lib/display";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -38,6 +38,16 @@ const ProfilePage = ({ username }: { username: string }) => {
   const { data: profile, error, loading, reload } = useApi(() => profileApi.get(username), [username]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Pages fetched with "Load more", appended after the profile's first page.
+  const [older, setOlder] = useState<{ items: HistoryItem[]; nextCursor: string | null } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+
+  // A (re)loaded profile brings a fresh first page: start the list over from it.
+  useEffect(() => {
+    setOlder(null);
+    setMoreError(null);
+  }, [profile]);
 
   if (loading && !profile) return <LoadingScreen />;
 
@@ -54,7 +64,22 @@ const ProfilePage = ({ username }: { username: string }) => {
 
   const { isMe, stats } = profile;
   const email = isMe ? user?.email : undefined; // the API never exposes other players' emails
-  const games = profile.recentGames.slice(0, 5);
+  const games = [...profile.recentGames, ...(older?.items ?? [])];
+  const nextCursor = older ? older.nextCursor : profile.gamesNextCursor;
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const page = await profileApi.games(profile.username, nextCursor);
+      setOlder((prev) => ({ items: [...(prev?.items ?? []), ...page.items], nextCursor: page.nextCursor }));
+    } catch (e) {
+      setMoreError(e instanceof Error ? e.message : "Could not load more games");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   const action = friendAction(profile);
 
   const runAction = async () => {
@@ -132,6 +157,7 @@ const ProfilePage = ({ username }: { username: string }) => {
         <ul className="flex flex-col gap-3">
           {games.map((game) => {
             const opponent = game.opponent?.username ?? "unknown";
+            const delta = game.ratingDelta > 0 ? `+${game.ratingDelta}` : String(game.ratingDelta);
             return (
               <li key={game.gameId}>
                 <Link
@@ -147,14 +173,22 @@ const ProfilePage = ({ username }: { username: string }) => {
                       </p>
                     </div>
                   </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${outcomeStyle[game.me.outcome]}`}>
-                    {game.me.outcome} · {game.me.correct}–{game.opponent?.correct ?? 0}
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${outcomeStyle[game.outcome]}`}>
+                    {game.outcome} · {game.myScore}–{game.opponentScore} · {delta}
                   </span>
                 </Link>
               </li>
             );
           })}
         </ul>
+        {nextCursor && (
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={loadMore} disabled={loadingMore}>
+              {loadingMore ? "Loading…" : "Load more"}
+            </Button>
+            {moreError && <p className="text-sm font-medium">{moreError}</p>}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -15,4 +15,11 @@ export const profileController = {
     const profile = await profileService.getProfile(currentUserId(req), username);
     sendSuccess(res, "profile fetched", { profile });
   },
+
+  async getGames(req: Request, res: Response) {
+    const { username } = parse(schemas.profile.usernameParam, req.params);
+    const query = parse(schemas.profile.gamesQuery, req.query);
+    const page = await profileService.getGames(username, query);
+    sendSuccess(res, "games fetched", page);
+  },
 };

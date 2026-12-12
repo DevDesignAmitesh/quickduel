@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { AuthUser, FollowStatus, FriendsList, GameDetails, GameMode, Profile, SearchUser } from "./types";
+import type { AuthUser, FollowStatus, FriendsList, GameDetails, GameMode, HistoryPage, Profile, SearchUser } from "./types";
 
 type Credentials = { email: string; password: string };
 
@@ -12,6 +12,9 @@ export const authApi = {
 export const profileApi = {
   get: (username: string) =>
     api<{ profile: Profile }>(`/profile/${encodeURIComponent(username)}`).then((d) => d.profile),
+  /** The page after `cursor` (from the profile's gamesNextCursor or the previous page). */
+  games: (username: string, cursor: string) =>
+    api<HistoryPage>(`/profile/${encodeURIComponent(username)}/games?cursor=${encodeURIComponent(cursor)}`),
 };
 
 export const friendsApi = {

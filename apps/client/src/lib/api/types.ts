@@ -35,25 +35,22 @@ export type Rating = {
   gamesPlayed: number;
 };
 
-type PlayerResult = {
-  correct: number;
-  wrong: number;
-  ratingBefore: number;
-  ratingAfter: number;
-  outcome: GameOutcome;
-};
-
-export type RecentGame = {
+/** One game from the player's side (GET /profile/:username/games). */
+export type HistoryItem = {
   gameId: string;
   mode: GameModeName;
-  category: GameCategory;
+  opponent: { username: string } | null;
+  myScore: number;
+  opponentScore: number;
+  outcome: GameOutcome;
+  ratingDelta: number;
   endedAt: string;
-  me: PlayerResult;
-  opponent: (PlayerResult & { id: string; username: string }) | null;
 };
 
+/** `nextCursor` is null on the last page. */
+export type HistoryPage = { items: HistoryItem[]; nextCursor: string | null };
+
 export type HeadToHead = {
-  id: string;
   username: string;
   played: number;
   wins: number;
@@ -70,7 +67,9 @@ export type Profile = {
   isMe: boolean;
   friendship: { status: FollowStatus; sentByMe: boolean } | null;
   stats: { played: number; wins: number; losses: number; draws: number };
-  recentGames: RecentGame[];
+  /** the first page of the game history */
+  recentGames: HistoryItem[];
+  gamesNextCursor: string | null;
   headToHead: HeadToHead[];
 };
 
