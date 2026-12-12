@@ -20,7 +20,7 @@ The schema has to make the common reads fast and make duplicates *impossible*, n
 
 ## 2. The solution in one paragraph
 
-Games and players are split: a `game` row per duel, and a `game_player` row per player per game, with the primary key `(gameId, userId)`. "Riya's games" is a lookup on `game_player.userId`, served by a **composite index** on `(userId, endedAt desc)`: an index sorted by user, then newest first, so the last 20 games come straight from the index. To make that possible, `endedAt` is deliberately copied from `game` onto `game_player` (**denormalised**). Ratings live in `user_rating` keyed by `(userId, gameModeId)`, so each mode has its own rating. **Unique constraints** make duplicates impossible: one friendship row per direction, one game per id, one player row per game.
+Games and players are split: a `game` row per duel, and a `game_player` row per player per game, with the primary key `(gameId, userId)`. "Riya's games" is a lookup on `game_player.userId`, served by a **composite index** on `(userId, endedAt desc, gameId desc)`: an index sorted by user, then newest first (the game id breaks ties), so any page of games comes straight from the index. To make that possible, `endedAt` is deliberately copied from `game` onto `game_player` (**denormalised**). Ratings live in `user_rating` keyed by `(userId, gameModeId)`, so each mode has its own rating. **Unique constraints** make duplicates impossible: one friendship row per direction, one game per id, one player row per game.
 
 ## 3. How it works here
 
@@ -42,7 +42,7 @@ user (id uuid PK, username UNIQUE, email UNIQUE, password_hash, created_at)
   │        UNIQUE (sender_id, receiver_id), INDEX (receiver_id), INDEX (sender_id)
   ├──< game_player (game_id, user_id) PK, correct, wrong, rating_before, rating_after,
   │        outcome WIN|LOSS|DRAW, ended_at            ← copied from game
-  │        INDEX (user_id, ended_at DESC)              ← "my last 20 games"
+  │        INDEX (user_id, ended_at DESC, game_id DESC) ← "my games", one page at a time (topic 26)
   └──< game.winner_id (nullable, ON DELETE SET NULL)
 game (id uuid PK = the game id from the matchmaker, game_mode_id, seed, status, started_at,
       ended_at, winner_id)
@@ -61,7 +61,7 @@ model GamePlayer {
   outcome      GameOutcome                          // WIN / LOSS / DRAW per player
   endedAt      DateTime    @map("ended_at")         // copy of game.endedAt, for the index below
   @@id([gameId, userId])                            // one row per player per game
-  @@index([userId, endedAt(sort: Desc)])            // "Riya's latest games" = index range scan
+  @@index([userId, endedAt(sort: Desc), gameId(sort: Desc)]) // "Riya's games", keyset-paged (topic 26)
 }
 
 model UserRating {
@@ -73,15 +73,14 @@ model UserRating {
 }
 ```
 
-**How the profile query uses the index** (`game.repo.ts` → `findRecentForUser`):
+**How the history query uses the index** (`game.repo.ts` → `findHistoryPage`; the full story is topic 26):
 
-```ts
-prisma.gamePlayer.findMany({
-  where: { userId },               // index prefix: user_id = riya
-  orderBy: { endedAt: "desc" },    // index order: already sorted
-  take,                            // stop after 20 index entries
-  select: { ..., game: { select: { players: { where: { userId: { not: userId } }, take: 1 } } } },
-});                                // the opponent's row, through the game's PK
+```sql
+SELECT … FROM game_player gp … LEFT JOIN LATERAL (the opponent's row, via the PK) opp ON true
+WHERE gp.user_id = $1                                    -- index prefix: user_id = riya
+  AND (gp.ended_at, gp.game_id) < ($2, $3)               -- after the cursor (later pages only)
+ORDER BY gp.ended_at DESC, gp.game_id DESC               -- index order: already sorted
+LIMIT 21                                                 -- stop after 20 (+1) index entries
 ```
 
 ## 4. Walkthrough: what Riya's profile reads
@@ -89,7 +88,7 @@ prisma.gamePlayer.findMany({
 1. `GET /profile/riya` → `userRepo.findIdByUsername("riya")`: a lookup on the `username` unique index.
 2. Cached details (topic 23), or on a miss: `user` by PK, `countFriends` (follow rows `ACCEPTED` where she is sender *or* receiver: uses both the `sender_id` and `receiver_id` indexes), `user_rating` for her.
 3. `countOutcomes`: `GROUP BY outcome WHERE user_id = riya` on `game_player`, which reads every one of her rows (served by the `(user_id, ended_at)` index).
-4. `findRecentForUser(riya, 20)`: 20 entries from the index, newest first, plus each game's other player through `game_player`'s primary key `(game_id, user_id)`.
+4. `findHistoryPage(riya, none, 21)`: the first page, 20 entries from the index newest first (plus one to know if there's more), with each game's other player through `game_player`'s primary key `(game_id, user_id)`. Older pages come from `GET /profile/riya/games?cursor=…` (topic 26).
 5. Head-to-head against Kabir is computed in TypeScript from those recent games.
 
 When the worker saves Riya vs Kabir (g7): one `game` row with the PK `g7`, two `game_player` rows, two `user_rating` upserts on the PK. A second insert of `g7` fails on the PK, which is exactly what makes the save idempotent (topic 19).
@@ -120,8 +119,8 @@ When the worker saves Riya vs Kabir (g7): one `game` row with the PK `g7`, two `
 ## 8. Interview questions
 
 1. **Why a separate `game_player` table?** Each player's result is its own row, so "games for user X" is one indexed lookup instead of an OR across two columns. It also supports modes with more than two players.
-2. **Why is `endedAt` copied onto `game_player`?** So the composite index `(userId, endedAt desc)` can return a user's latest games already sorted, without joining `game` first. The copy is written in the same transaction, so it can't disagree.
-3. **What does the index on `(userId, endedAt desc)` give you?** Postgres jumps to the user's entries and reads them newest first, stopping after 20. No sort and no scan of other users' games.
+2. **Why is `endedAt` copied onto `game_player`?** So the composite index `(userId, endedAt desc, gameId desc)` can return a user's latest games already sorted, without joining `game` first. The copy is written in the same transaction, so it can't disagree.
+3. **What does the index on `(userId, endedAt desc, gameId desc)` give you?** Postgres jumps to the user's entries (or straight to a cursor inside them) and reads them newest first, stopping after one page. No sort and no scan of other users' games.
 4. **How does the schema prevent duplicate saves?** The game id from the matchmaker is the primary key, so a second insert fails. The worker treats that failure as "already saved".
 5. **Why is the rating in its own table?** Each game mode gets its own rating, with the key `(userId, gameModeId)`. Adding a mode needs no migration, only a seeded row.
 6. **What happens to games when a user deletes their account?** Their own rows cascade away. The game row stays with `winner_id` set to NULL, so the opponent still sees the game in history.

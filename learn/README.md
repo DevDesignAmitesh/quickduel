@@ -1,6 +1,6 @@
 # Learn: every hard problem this codebase solves
 
-24 short lessons. Each one takes a real problem in this repo, shows the naive approach breaking with the same four players (Riya 1000, Arjun 1500, Kabir 1030, Meera 1480), then explains the actual solution with file and function references, a walkthrough, edge cases, trade-offs, scaling notes, interview questions and a small exercise to build it yourself. Each file reads in about 10–15 minutes.
+27 short lessons. Each one takes a real problem in this repo, shows the naive approach breaking with the same four players (Riya 1000, Arjun 1500, Kabir 1030, Meera 1480), then explains the actual solution with file and function references, a walkthrough, edge cases, trade-offs, scaling notes, interview questions and a small exercise to build it yourself. Each file reads in about 10–15 minutes.
 
 These docs only describe code. Nothing in the code was changed to write them. Bugs found along the way are listed at the end of each file and collected below.
 
@@ -32,6 +32,9 @@ These docs only describe code. Nothing in the code was changed to write them. Bu
 | 22 | [The database schema](22-database-schema.md) | `game` + `game_player`, composite keys and indexes that make profiles fast and duplicates impossible. |
 | 23 | [The Redis read cache](23-redis-cache.md) | Read-through, fail-open caching with TTLs and targeted invalidation. |
 | 24 | [Deployment](24-deployment.md) | Tests → one image → compose on a VM, migrations first, rollback by tag. |
+| 25 | [Metrics and /admin/metrics](25-metrics.md) | Every service writes a 5 s snapshot to Redis; answer latency is timed inside the system; histograms merge into one p99. |
+| 26 | [Paginated game history](26-paginated-history.md) | Keyset pagination on (endedAt, gameId): every page is one index seek, with no duplicates when new games arrive. |
+| 27 | [The load-test bot](27-load-bot.md) | Seeded bots that play like people (think time, mistakes, reconnects), with a client-vs-server latency summary. |
 
 ## Reading order
 
@@ -44,6 +47,7 @@ Foundations first, then follow a game from "Play" to the saved result:
 5. **Keeping a game alive:** 14 reconnect → 15 end of game → 16 state TTLs → 17 snapshots → 18 crash takeover
 6. **After the game:** 19 saving → 20 Elo → 21 result page
 7. **Supporting pieces:** 22 schema → 23 cache → 24 deployment
+8. **Seeing and testing it under load:** 25 metrics → 26 paginated history → 27 load bot
 
 If you only have an hour: 01, 05, 09, 13, 18.
 
@@ -83,6 +87,7 @@ If you only have an hour: 01, 05, 09, 13, 18.
  │ POSTGRES (Neon): user, user_rating, follow, game, game_player   [22]                   │
  └────────────────────────────────────────────────────────────────────────────────────────┘
    Everything backend ships as one image, deployed with compose on one VM   [24]
+   Every service → metrics:{nodeId} in Redis → GET /admin/metrics [25];  apps/load-bot drives the gateway [27]
 ```
 
 **One duel, end to end:** Riya taps Play → the gateway runs the search script [10] → the matchmaker pairs her with Kabir [09] and claims both [11] → the ring picks a game server [13], which creates the room from one seed [01] and writes a snapshot with every frame [17] → answers flow in order [06] and are checked by the server [02] → a dropped Wi-Fi reconnects and resumes [14] → if the game server dies, another takes over [18] → at `endAt` the ticker finishes the game [15] → the worker saves it and updates Elo [19, 20] → the result page shows ENDED, then FINISHED [21].
@@ -157,3 +162,17 @@ Collected from every file and grouped by area, with duplicates merged. Each one 
 51. Every deploy disconnects every player (one VM, one gateway). (topic 24)
 52. There's no automatic rollback. (topic 24)
 53. Redis has no `maxmemory`, and the cache shares it with live game state. (topics 23, 24)
+
+### Metrics, history and load testing
+54. Answer latency mixes two gateways' clocks when the reply is delivered by a different gateway than the one that stamped `rxTs`. (topic 25)
+55. Only answers that get an `ANSWER_RESULT` are timed; refused answers aren't. (topic 25)
+56. Metrics have no history or alerting: each snapshot is "now" only. (topic 25)
+57. Cluster-mode HTTP metrics are named by pid, so restarts churn node ids. (topic 25)
+58. The merged p99 is accurate only to the histogram bucket width. (topics 25, 27)
+59. Head-to-head on the profile still uses only the first 20 games. (topic 26)
+60. Reloading the profile collapses extra loaded pages back to the first page. (topic 26)
+61. The "Load more" UI was verified by type checks and lint, not in a browser. (topic 26)
+62. Every bot is rated 1000, so matchmaking is easier than in real life. (topic 27)
+63. The bot doesn't simulate login, profile or result-page traffic. (topic 27)
+64. The bot's `connectedPeak` across processes is an upper bound, and `duelsCompleted` assumes bots only play bots. (topic 27)
+65. `tokens.json` holds working 7-day credentials for bot accounts (gitignored). (topic 27)
