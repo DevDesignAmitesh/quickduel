@@ -21,9 +21,10 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* One typeface everywhere: the landing page's Instrument Serif. */
+  --font-sans: var(--font-instrument-serif), Georgia, serif;
   --font-display: var(--font-instrument-serif), Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-mono: var(--font-instrument-serif), Georgia, serif;
 }
 
 @layer base {
