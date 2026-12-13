@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Instrument_Serif } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/providers/auth-provider";
 import { RealtimeProvider } from "@/providers/realtime-provider";
 import { StoreProvider } from "@/providers/store-provider";
 
-const display = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
+// Variable font: every weight from one file, plus italics for the <em> accents in headlines.
+const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], style: ["normal", "italic"] });
 
 const title = "Games — stop scrolling, start playing";
 const description = "Play 1v1 math duels against real people in real time, and climb the rating ladder on Games.";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={display.variable}>
+    <html lang="en" className={montserrat.variable}>
       <body>
         <StoreProvider>
           <AuthProvider>

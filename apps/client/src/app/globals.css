@@ -19,21 +19,20 @@
 
   --animate-spin-slow: spin 3s linear infinite;
 
-  /* Instrument Serif runs much smaller than a sans at the same size,
-     so the small steps of the scale are bumped up to stay readable. */
-  --text-xs: 1rem;
-  --text-xs--line-height: 1.35;
-  --text-sm: 1.125rem;
-  --text-sm--line-height: 1.45;
-  --text-base: 1.25rem;
+  /* Small steps a touch above Tailwind's defaults so labels stay readable. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
   --text-base--line-height: 1.5;
 }
 
 @theme inline {
-  /* One typeface everywhere: the landing page's Instrument Serif. */
-  --font-sans: var(--font-instrument-serif), Georgia, serif;
-  --font-display: var(--font-instrument-serif), Georgia, serif;
-  --font-mono: var(--font-instrument-serif), Georgia, serif;
+  /* One typeface everywhere: Montserrat. */
+  --font-sans: var(--font-montserrat), system-ui, sans-serif;
+  --font-display: var(--font-montserrat), system-ui, sans-serif;
+  --font-mono: var(--font-montserrat), system-ui, sans-serif;
 }
 
 @layer base {
@@ -42,6 +41,11 @@
     /* sky fading down to a hint of grass, like the hero scene */
     background: linear-gradient(180deg, #c4ecfc 0%, #e8f8fe 38%, #f7fbf4 78%, #eef8e4 100%) fixed;
     min-height: 100vh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
   }
   ::selection {
     @apply bg-sky text-ink;
@@ -137,7 +141,8 @@
 .hero-title {
   font-family: var(--font-display);
   font-size: min(6.8vw, 13vh);
-  line-height: 0.95;
+  font-weight: 600;
+  line-height: 1.08;
   letter-spacing: -0.02em;
   text-shadow:
     0 0 30px rgb(255 255 255 / 0.55),
