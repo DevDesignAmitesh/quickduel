@@ -3,11 +3,10 @@
 import { ButtonLink } from "@/components/buttons";
 import { LoadingScreen } from "@/components/loadingScreen";
 import { StatusScreen } from "@/components/statusscreen";
-import { useApi } from "@/hooks/useApi";
-import { gamesApi } from "@/lib/api/endpoints";
 import type { GameDetailsPlayer } from "@/lib/api/types";
 import type { PlayerResult } from "@/lib/types";
 import { useAuth } from "@/providers/auth-provider";
+import { useGetGameQuery } from "@/store/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ResultPage from "./resultpage";
@@ -31,7 +30,7 @@ const toResult = (p: GameDetailsPlayer): PlayerResult => ({
 const GameResultPage = ({ id }: { id: string }) => {
   const router = useRouter();
   const { user, refreshProfile } = useAuth();
-  const { data: game, error, reload } = useApi(() => gamesApi.get(id), [id]);
+  const { data: game, error, refetch: reload } = useGetGameQuery(id);
   const [polls, setPolls] = useState(0);
 
   const status = game?.status;
@@ -54,12 +53,12 @@ const GameResultPage = ({ id }: { id: string }) => {
   // Saved: the header/sidebar rating changed.
   const finished = status === "FINISHED" && isPlayer;
   useEffect(() => {
-    if (finished) void refreshProfile();
+    if (finished) refreshProfile();
   }, [finished, refreshProfile]);
 
   if (error && !game) {
     return (
-      <StatusScreen title={error.status === 404 ? "Game not found" : "Something went wrong"} text={error.message}>
+      <StatusScreen title={"status" in error && error.status === 404 ? "Game not found" : "Something went wrong"} text={error.message}>
         <ButtonLink href="/home" variant="secondary">
           Back to home
         </ButtonLink>

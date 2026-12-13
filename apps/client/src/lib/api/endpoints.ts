@@ -1,5 +1,8 @@
 import { api } from "./client";
-import type { AuthUser, FollowStatus, FriendsList, GameDetails, GameMode, HistoryPage, Profile, SearchUser } from "./types";
+import type { AuthUser, GameDetails, HistoryPage } from "./types";
+
+// Cached reads (profiles, friends, game modes, results) and friendship changes live in
+// src/store/api.ts. These are the calls that are deliberately not cached.
 
 type Credentials = { email: string; password: string };
 
@@ -10,26 +13,12 @@ export const authApi = {
 };
 
 export const profileApi = {
-  get: (username: string) =>
-    api<{ profile: Profile }>(`/profile/${encodeURIComponent(username)}`).then((d) => d.profile),
   /** The page after `cursor` (from the profile's gamesNextCursor or the previous page). */
   games: (username: string, cursor: string) =>
     api<HistoryPage>(`/profile/${encodeURIComponent(username)}/games?cursor=${encodeURIComponent(cursor)}`),
 };
 
-export const friendsApi = {
-  list: () => api<FriendsList>("/friends"),
-  search: (q: string) =>
-    api<{ users: SearchUser[] }>(`/friends/search?q=${encodeURIComponent(q)}`).then((d) => d.users),
-  sendRequest: (sendTo: string) => api<{ sendTo: string }>("/friends/requests", { method: "POST", body: { sendTo } }),
-  respond: (sentBy: string, status: Exclude<FollowStatus, "PENDING">) =>
-    api<null>("/friends/requests", { method: "PATCH", body: { sentBy, status } }),
-};
-
 export const gamesApi = {
+  /** Live lookups while a match may be running: always fresh. */
   get: (id: string) => api<{ game: GameDetails }>(`/games/${encodeURIComponent(id)}`).then((d) => d.game),
-};
-
-export const metaApi = {
-  gameModes: () => api<{ gameModes: GameMode[] }>("/game-modes", { auth: false }).then((d) => d.gameModes),
 };

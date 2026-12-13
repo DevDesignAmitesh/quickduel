@@ -1,22 +1,26 @@
 "use client";
 
+import { skipToken } from "@reduxjs/toolkit/query/react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { setUnauthorizedHandler, tokenStore } from "@/lib/api/client";
-import { authApi, profileApi } from "@/lib/api/endpoints";
+import { authApi } from "@/lib/api/endpoints";
 import type { AuthUser, Profile } from "@/lib/api/types";
+import { apiSlice, useGetProfileQuery } from "@/store/api";
+import { useAppDispatch } from "@/store/store";
 
 type AuthStatus = "loading" | "authenticated" | "guest";
 
 type AuthContextValue = {
   status: AuthStatus;
   user: AuthUser | null;
-  /** The signed-in user's own profile (ratings for the header and sidebar). */
+  /** The signed-in user's own profile (ratings for the header and sidebar), from the shared cache. */
   myProfile: Profile | null;
   login: (email: string, password: string) => Promise<void>;
   /** Creates the account, then signs in. */
   register: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  refreshProfile: () => Promise<void>;
+  /** Marks the user's own profile stale so it refetches (after a game or a friendship change). */
+  refreshProfile: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -24,14 +28,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [myProfile, setMyProfile] = useState<Profile | null>(null);
+  const dispatch = useAppDispatch();
+  // Same cache entry the profile page uses, so visiting your own profile is instant.
+  const { data: myProfile = null } = useGetProfileQuery(user?.username ?? skipToken);
 
   const logout = useCallback(() => {
     tokenStore.clear();
     setUser(null);
-    setMyProfile(null);
     setStatus("guest");
-  }, []);
+    // Drop everything cached for this account.
+    dispatch(apiSlice.util.resetApiState());
+  }, [dispatch]);
 
   /** Validates the stored token via whoami and loads the user's profile. */
   const loadSession = useCallback(async () => {
@@ -43,7 +50,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await authApi.whoami();
       setUser(me);
       setStatus("authenticated");
-      setMyProfile(await profileApi.get(me.username).catch(() => null));
     } catch {
       logout();
     }
@@ -73,9 +79,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [login],
   );
 
-  const refreshProfile = useCallback(async () => {
-    if (user) setMyProfile(await profileApi.get(user.username).catch(() => null));
-  }, [user]);
+  const username = user?.username;
+  const refreshProfile = useCallback(() => {
+    if (username) dispatch(apiSlice.util.invalidateTags([{ type: "Profile", id: username }]));
+  }, [username, dispatch]);
 
   return (
     <AuthContext.Provider value={{ status, user, myProfile, login, register, logout, refreshProfile }}>

@@ -106,6 +106,13 @@
 .hero-sky-fade {
   display: none;
 }
+/* Tones the bright scene down a little so it doesn't glare. */
+.hero-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(10 24 40 / 0.18);
+  pointer-events: none;
+}
 .hero-content {
   position: relative;
   z-index: 1;

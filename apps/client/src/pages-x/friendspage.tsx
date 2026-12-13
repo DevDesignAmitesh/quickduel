@@ -7,10 +7,8 @@ import { IoClose } from "react-icons/io5";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/buttons";
 import { Input } from "@/components/inputs";
-import { useApi } from "@/hooks/useApi";
-import { friendsApi } from "@/lib/api/endpoints";
 import type { SearchUser } from "@/lib/api/types";
-import { useAuth } from "@/providers/auth-provider";
+import { useGetFriendsQuery, useRespondFriendRequestMutation, useSearchUsersQuery } from "@/store/api";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -34,33 +32,20 @@ const PlayerRow = ({ user, children }: { user: SearchUser; children?: React.Reac
 /** Debounced username search; results link to profiles. */
 const PlayerSearch = () => {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchUser[]>([]);
-  const [searched, setSearched] = useState(""); // the query the results belong to
-  const [error, setError] = useState<string | null>(null);
   const trimmed = query.trim().slice(0, 32);
+  const [debounced, setDebounced] = useState(trimmed);
 
   useEffect(() => {
-    if (!trimmed) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      friendsApi
-        .search(trimmed)
-        .then((users) => {
-          if (!active) return;
-          setResults(users);
-          setSearched(trimmed);
-          setError(null);
-        })
-        .catch((e) => active && setError(e instanceof Error ? e.message : "Search failed"));
-    }, SEARCH_DELAY_MS);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => setDebounced(trimmed), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [trimmed]);
 
-  const visible = trimmed ? results : [];
-  const loading = Boolean(trimmed) && searched !== trimmed && !error;
+  // Cached per query: typing back to an earlier search shows its results instantly.
+  const { currentData, error: searchError, isFetching } = useSearchUsersQuery(debounced, { skip: !debounced });
+  const settled = debounced === trimmed;
+  const error = settled && searchError ? searchError.message : null;
+  const visible = settled ? (currentData ?? []) : [];
+  const loading = Boolean(trimmed) && (!settled || isFetching) && !error;
 
   return (
     <Card title="Find players">
@@ -79,7 +64,7 @@ const PlayerSearch = () => {
           ))}
           {error && <p className="py-2 text-sm">{error}</p>}
           {loading && <p className="py-2 text-sm text-ink/60">Searching…</p>}
-          {!loading && !error && searched === trimmed && visible.length === 0 && <p className="py-2 text-sm text-ink/60">No players found</p>}
+          {!loading && !error && currentData && visible.length === 0 && <p className="py-2 text-sm text-ink/60">No players found</p>}
         </ul>
       )}
     </Card>
@@ -87,8 +72,8 @@ const PlayerSearch = () => {
 };
 
 const FriendsPage = () => {
-  const { refreshProfile } = useAuth();
-  const { data, error, loading, reload } = useApi(friendsApi.list, []);
+  const { data, error, isLoading: loading, refetch: reload } = useGetFriendsQuery();
+  const [respondRequest] = useRespondFriendRequestMutation();
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -96,11 +81,10 @@ const FriendsPage = () => {
     setBusy(sentBy);
     setActionError(null);
     try {
-      await friendsApi.respond(sentBy, status);
-      reload();
-      if (status === "ACCEPTED") void refreshProfile(); // friend count
+      // Refetches the friends list and profiles (friend counts) on success.
+      await respondRequest({ sentBy, status }).unwrap();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Something went wrong");
+      setActionError((e as { message?: string }).message ?? "Something went wrong");
     } finally {
       setBusy(null);
     }

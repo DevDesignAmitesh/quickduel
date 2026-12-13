@@ -2,11 +2,10 @@
 
 import { Games } from "@/components/games";
 import { LivePlayers } from "@/components/liveplayers";
-import { useApi } from "@/hooks/useApi";
-import { metaApi } from "@/lib/api/endpoints";
+import { useGetGameModesQuery } from "@/store/api";
 
 const HomePage = () => {
-  const { data: gameModes, error, loading, reload } = useApi(metaApi.gameModes, []);
+  const { data: gameModes, error, isLoading: loading, refetch: reload } = useGetGameModesQuery();
 
   return (
     <div>

@@ -7,23 +7,27 @@ import { FaArrowLeft } from "react-icons/fa";
 import { Avatar } from "@/components/avatar";
 import { Button, ButtonLink } from "@/components/buttons";
 import { LoadingScreen } from "@/components/loadingScreen";
-import { useApi } from "@/hooks/useApi";
-import { friendsApi, profileApi } from "@/lib/api/endpoints";
+import { profileApi } from "@/lib/api/endpoints";
 import type { GameOutcome, HistoryItem, Profile } from "@/lib/api/types";
 import { gameModeDisplay } from "@/lib/display";
 import { useAuth } from "@/providers/auth-provider";
+import { useGetProfileQuery, useRespondFriendRequestMutation, useSendFriendRequestMutation } from "@/store/api";
 
 type FriendAction = { label: string; onClick?: () => Promise<unknown> };
+type FriendMutations = {
+  send: (id: string) => Promise<unknown>;
+  accept: (id: string) => Promise<unknown>;
+};
 
 /** What the friend button says and does, from the viewer's side (null on your own profile). */
-function friendAction(profile: Profile): FriendAction | null {
+function friendAction(profile: Profile, m: FriendMutations): FriendAction | null {
   const f = profile.friendship;
   if (profile.isMe) return null;
-  if (!f) return { label: "Add friend", onClick: () => friendsApi.sendRequest(profile.id) };
+  if (!f) return { label: "Add friend", onClick: () => m.send(profile.id) };
   if (f.status === "ACCEPTED") return { label: "Friends ✓" };
   if (f.status === "REJECTED") return { label: f.sentByMe ? "Request declined" : "You declined" };
   if (f.sentByMe) return { label: "Request sent" };
-  return { label: "Accept request", onClick: () => friendsApi.respond(profile.id, "ACCEPTED") };
+  return { label: "Accept request", onClick: () => m.accept(profile.id) };
 }
 
 const outcomeStyle: Record<GameOutcome, string> = {
@@ -34,8 +38,11 @@ const outcomeStyle: Record<GameOutcome, string> = {
 
 const ProfilePage = ({ username }: { username: string }) => {
   const router = useRouter();
-  const { user, refreshProfile } = useAuth();
-  const { data: profile, error, loading, reload } = useApi(() => profileApi.get(username), [username]);
+  const { user } = useAuth();
+  // Cached: revisiting a profile shows it instantly and revalidates in the background when stale.
+  const { data: profile, error, isLoading: loading } = useGetProfileQuery(username);
+  const [sendRequest] = useSendFriendRequestMutation();
+  const [respondRequest] = useRespondFriendRequestMutation();
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Pages fetched with "Load more", appended after the profile's first page.
@@ -54,7 +61,7 @@ const ProfilePage = ({ username }: { username: string }) => {
   if (error || !profile) {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
-        <p className="font-display text-4xl">{error?.status === 404 ? "No player with that username" : error?.message}</p>
+        <p className="font-display text-4xl">{error && "status" in error && error.status === 404 ? "No player with that username" : error?.message}</p>
         <Button variant="secondary" onClick={() => router.back()}>
           Go back
         </Button>
@@ -80,18 +87,20 @@ const ProfilePage = ({ username }: { username: string }) => {
       setLoadingMore(false);
     }
   };
-  const action = friendAction(profile);
+  const action = friendAction(profile, {
+    send: (id) => sendRequest(id).unwrap(),
+    accept: (sentBy) => respondRequest({ sentBy, status: "ACCEPTED" }).unwrap(),
+  });
 
   const runAction = async () => {
     if (!action?.onClick || busy) return;
     setBusy(true);
     setActionError(null);
     try {
+      // The mutation refetches this profile and mine (friend count) on success.
       await action.onClick();
-      reload();
-      void refreshProfile(); // my friend count may have changed
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Something went wrong");
+      setActionError((e as { message?: string }).message ?? "Something went wrong");
     } finally {
       setBusy(false);
     }

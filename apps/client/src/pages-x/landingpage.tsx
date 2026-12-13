@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/buttons";
+import { LoadingScreen } from "@/components/loadingScreen";
 import { AuthModal } from "@/components/popupScreen";
 import type { AuthMode } from "@/lib/types";
 import { safeRedirect } from "@/lib/redirect";
@@ -23,7 +24,8 @@ const LandingPage = () => {
     if (status === "authenticated") router.replace(destination);
   }, [status, destination, router]);
 
-  if (status !== "guest") return null;
+  // Checking the session, or signed in and on the way to the dashboard.
+  if (status !== "guest") return <LoadingScreen />;
 
   return (
     <main className="hero">
@@ -42,6 +44,7 @@ const LandingPage = () => {
         <source src="/hero.mp4" type="video/mp4" />
       </video>
       <div className="hero-sky-fade" aria-hidden />
+      <div className="hero-dim" aria-hidden />
 
       <div className="hero-content">
         <h1 className="hero-title">
