@@ -12,7 +12,7 @@ const VARIANTS: Record<Variant, string> = {
 
 const SIZES: Record<Size, string> = {
   sm: "h-9 px-4 text-sm",
-  md: "h-12 px-7 text-[15px]",
+  md: "h-12 px-7 text-base",
 };
 
 /** Shared look for buttons and button-styled links. */

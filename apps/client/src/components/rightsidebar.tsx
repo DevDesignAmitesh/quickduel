@@ -20,7 +20,7 @@ export const RightSideBar = () => {
             type="button"
             onClick={refreshProfile}
             aria-label="Refresh ratings"
-            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink/60 transition hover:bg-white hover:text-ink"
+            className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ink/75 transition hover:bg-white hover:text-ink"
           >
             <IoReload />
           </button>
@@ -33,7 +33,7 @@ export const RightSideBar = () => {
               <div key={mode} className={`flex items-center justify-between rounded-2xl px-4 py-3 ${display.color}`}>
                 <div>
                   <p className="text-sm font-semibold">{display.title}</p>
-                  <p className="text-xs text-ink/65">{gamesPlayed} games</p>
+                  <p className="text-xs text-ink/80">{gamesPlayed} games</p>
                 </div>
                 <p className="font-display text-4xl leading-none tabular-nums">{rating}</p>
               </div>

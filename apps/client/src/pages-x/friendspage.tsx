@@ -52,7 +52,7 @@ const PlayerSearch = () => {
       <div className="relative">
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by username" icon={<FaSearch />} />
         {query && (
-          <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-ink/50 hover:text-ink">
+          <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-ink/70 hover:text-ink">
             <IoClose size={20} />
           </button>
         )}
@@ -63,8 +63,8 @@ const PlayerSearch = () => {
             <PlayerRow key={u.id} user={u} />
           ))}
           {error && <p className="py-2 text-sm">{error}</p>}
-          {loading && <p className="py-2 text-sm text-ink/60">Searching…</p>}
-          {!loading && !error && currentData && visible.length === 0 && <p className="py-2 text-sm text-ink/60">No players found</p>}
+          {loading && <p className="py-2 text-sm text-ink/75">Searching…</p>}
+          {!loading && !error && currentData && visible.length === 0 && <p className="py-2 text-sm text-ink/75">No players found</p>}
         </ul>
       )}
     </Card>
@@ -127,17 +127,17 @@ const FriendsPage = () => {
 
       <Card title={data ? `Your friends (${data.friends.length})` : "Your friends"}>
         {loading && !data ? (
-          <p className="text-sm text-ink/60">Loading…</p>
+          <p className="text-sm text-ink/75">Loading…</p>
         ) : data?.friends.length ? (
           <ul className="divide-y divide-ink/8">
             {data.friends.map((u) => (
               <PlayerRow key={u.id} user={u}>
-                <span className="text-xs text-ink/55">since {new Date(u.since).toLocaleDateString()}</span>
+                <span className="text-xs text-ink/75">since {new Date(u.since).toLocaleDateString()}</span>
               </PlayerRow>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink/60">No friends yet. Search for a player above and send a request from their profile.</p>
+          <p className="text-sm text-ink/75">No friends yet. Search for a player above and send a request from their profile.</p>
         )}
       </Card>
     </div>

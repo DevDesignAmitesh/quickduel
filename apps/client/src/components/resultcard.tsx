@@ -24,11 +24,11 @@ const TITLE = {
 const RatingChange = ({ player }: { player: CardPlayer }) => {
   if (player.ratingBefore === undefined) return null;
   if (player.ratingAfter === null || player.ratingAfter === undefined) {
-    return <p className="text-xs text-ink/55">rating updating…</p>;
+    return <p className="text-xs text-ink/75">rating updating…</p>;
   }
   const delta = player.ratingAfter - player.ratingBefore;
   return (
-    <p className="text-xs text-ink/70 tabular-nums">
+    <p className="text-xs text-ink/80 tabular-nums">
       {player.ratingBefore} → {player.ratingAfter}{" "}
       <span className={`font-semibold ${delta >= 0 ? "text-leaf" : "text-[#b3264a]"}`}>
         ({delta >= 0 ? "+" : ""}
@@ -44,8 +44,8 @@ const PlayerColumn = ({ player }: { player: CardPlayer }) => (
     <p className="max-w-full truncate font-semibold">{player.name}</p>
     <RatingChange player={player} />
     <dl className="mt-1 grid w-full grid-cols-2 gap-1 text-center text-xs">
-      <dt className="text-ink/55">correct</dt>
-      <dt className="text-ink/55">wrong</dt>
+      <dt className="text-ink/75">correct</dt>
+      <dt className="text-ink/75">wrong</dt>
       <dd className="font-display text-3xl leading-none tabular-nums">{player.correct}</dd>
       <dd className="font-display text-3xl leading-none tabular-nums">{player.wrong}</dd>
     </dl>

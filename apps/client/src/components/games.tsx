@@ -17,13 +17,13 @@ const CardBody = ({ mode, live }: { mode: GameMode; live: boolean }) => {
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-display text-3xl leading-none">{display.title}</h3>
         {live ? (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Play →</span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">Play →</span>
         ) : (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink/70">Coming soon</span>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-ink/80">Coming soon</span>
         )}
       </div>
       <p className="mt-auto text-sm font-medium text-ink/80">{display.subtitle}</p>
-      <p className="text-xs text-ink/60 tabular-nums">
+      <p className="text-xs text-ink/75 tabular-nums">
         {mode.durationS}s · {mode.players} players
       </p>
     </>
@@ -60,7 +60,7 @@ export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => (
                 <CardBody mode={mode} live />
               </Link>
             ) : (
-              <div key={mode.id} aria-disabled className={`${base} cursor-not-allowed opacity-55 saturate-50`}>
+              <div key={mode.id} aria-disabled className={`${base} cursor-not-allowed opacity-75 saturate-50`}>
                 <CardBody mode={mode} live={false} />
               </div>
             );

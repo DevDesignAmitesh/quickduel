@@ -69,7 +69,7 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 grid h-9 w-9 cursor-pointer place-items-center rounded-full text-ink/60 transition hover:bg-sky-50 hover:text-ink"
+          className="absolute top-4 right-4 grid h-9 w-9 cursor-pointer place-items-center rounded-full text-ink/75 transition hover:bg-sky-50 hover:text-ink"
         >
           <IoClose size={22} />
         </button>
@@ -86,7 +86,7 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
               </>
             )}
           </h2>
-          <p className="mt-2 text-sm text-ink/65">{isLogin ? "Sign in to keep playing." : "Pick a password and start a duel."}</p>
+          <p className="mt-2 text-sm text-ink/80">{isLogin ? "Sign in to keep playing." : "Pick a password and start a duel."}</p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -119,7 +119,7 @@ export const AuthModal = ({ mode, onClose, onModeChange, onSuccess }: AuthModalP
           {submitting ? "Please wait…" : isLogin ? "Sign in" : "Create account"}
         </Button>
 
-        <button type="button" onClick={switchMode} className="cursor-pointer text-sm font-medium text-ink/70 underline-offset-4 hover:text-ink hover:underline">
+        <button type="button" onClick={switchMode} className="cursor-pointer text-sm font-medium text-ink/80 underline-offset-4 hover:text-ink hover:underline">
           {isLogin ? "New here? Create an account" : "Already have an account? Sign in"}
         </button>
       </form>

@@ -28,9 +28,9 @@ export const ProfilePopup = ({ username, rating }: { username: string; rating: n
         <Avatar name={username} size="sm" />
         <span className="flex flex-col items-start leading-tight">
           <span className="text-sm font-semibold">{username}</span>
-          <span className="text-xs text-ink/60 tabular-nums">{rating}</span>
+          <span className="text-xs text-ink/75 tabular-nums">{rating}</span>
         </span>
-        <MdOutlineKeyboardArrowDown className={`text-ink/60 transition-transform ${open ? "rotate-180" : ""}`} />
+        <MdOutlineKeyboardArrowDown className={`text-ink/75 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (

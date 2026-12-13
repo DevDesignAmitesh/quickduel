@@ -1,10 +1,9 @@
 "use client";
 
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/buttons";
 import { Input } from "@/components/inputs";
 import type { BodmasQuestion, GamePlayer } from "@/lib/types";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 const OPERATION_SYMBOL: Record<BodmasQuestion["operation"], string> = {
   ADD: "+",
@@ -13,43 +12,62 @@ const OPERATION_SYMBOL: Record<BodmasQuestion["operation"], string> = {
   DIV: "÷",
 };
 
-/** Answer box for one question; remounted (cleared) after every result. */
-const AnswerForm = ({
+/** The correct answer, worked out locally so the box can send itself (the server re-checks it). */
+const solve = ({ operation, operand1: a, operand2: b }: BodmasQuestion): number => {
+  switch (operation) {
+    case "ADD":
+      return a + b;
+    case "SUB":
+      return a - b;
+    case "MUL":
+      return a * b;
+    case "DIV":
+      return a / b;
+  }
+};
+
+/**
+ * Answer box for one question: sends the answer the moment what you've typed is right,
+ * no Enter or button needed. Remounted (cleared) for every new question or result.
+ */
+const AnswerBox = ({
+  question,
   disabled,
   wrong,
   onSubmit,
 }: {
+  question: BodmasQuestion | null;
   disabled: boolean;
   wrong: boolean;
   onSubmit?: (answer: number) => void;
 }) => {
   const [answer, setAnswer] = useState("");
+  const [sent, setSent] = useState(false);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const value = Number(answer.trim());
-    if (answer.trim() === "" || !Number.isFinite(value) || disabled) return;
-    onSubmit?.(value);
+  const change = (raw: string) => {
+    const typed = raw.replace(/[^0-9-]/g, "");
+    setAnswer(typed);
+    if (sent || disabled || !question || typed.trim() === "") return;
+    const value = Number(typed);
+    if (Number.isFinite(value) && value === solve(question)) {
+      setSent(true); // once per question: the next one remounts this box
+      onSubmit?.(value);
+    }
   };
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-2">
-      <div className="flex gap-3">
-        <Input
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value.replace(/[^0-9-]/g, ""))}
-          placeholder="Your answer"
-          inputMode="numeric"
-          autoFocus
-          big
-          disabled={disabled}
-        />
-        <Button type="submit" disabled={disabled} className="h-16! px-8!">
-          Go
-        </Button>
-      </div>
-      <p className={`h-5 text-center text-sm font-semibold ${wrong ? "text-[#b3264a]" : "text-transparent"}`}>Wrong — try again</p>
-    </form>
+    <div className="flex w-full flex-col gap-2">
+      <Input
+        value={answer}
+        onChange={(e) => change(e.target.value)}
+        placeholder="Type the answer"
+        inputMode="numeric"
+        autoFocus
+        big
+        disabled={disabled}
+      />
+      <p className={`h-6 text-center text-sm font-semibold ${wrong ? "text-[#b3264a]" : "text-transparent"}`}>Wrong — try again</p>
+    </div>
   );
 };
 
@@ -58,7 +76,7 @@ const PlayerCard = ({ player, align, note }: { player: GamePlayer; align: "left"
     <Avatar name={player.username} />
     <div className="min-w-0">
       <p className="truncate text-sm font-semibold">{player.username}</p>
-      <p className="text-xs text-ink/55 tabular-nums">{note ?? player.rating}</p>
+      <p className="text-xs text-ink/75 tabular-nums">{note ?? player.rating}</p>
     </div>
     <p className="mx-1 font-display text-5xl leading-none tabular-nums">{player.score}</p>
   </div>
@@ -117,12 +135,13 @@ const GamePage = ({
             </div>
           </div>
         ) : (
-          <p className="font-display text-3xl text-ink/40 italic">…</p>
+          <p className="font-display text-3xl text-ink/70 italic">…</p>
         )}
       </div>
 
-      <AnswerForm
+      <AnswerBox
         key={`${question?.id ?? "none"}-${feedback?.seq ?? 0}`}
+        question={question}
         disabled={isTimeUp || !question}
         wrong={feedback?.ok === false}
         onSubmit={onSubmit}

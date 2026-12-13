@@ -20,12 +20,12 @@ export const LivePlayers = () => {
 
       <div className="scrollbar-none mt-3 overflow-x-auto pb-2">
         {others.length === 0 ? (
-          <p className="text-sm text-ink/60">{state.online === null ? "" : "Only you right now — start a game and someone will join."}</p>
+          <p className="text-sm text-ink/75">{state.online === null ? "" : "Only you right now — start a game and someone will join."}</p>
         ) : (
           <ul className="flex min-w-max gap-4 pt-1 pl-1">
             {others.map((name) => (
               <li key={name}>
-                <Link href={`/profile/${encodeURIComponent(name)}`} className="group flex w-16 flex-col items-center gap-1.5" title={`View ${name}'s profile`}>
+                <Link href={`/profile/${encodeURIComponent(name)}`} className="group flex w-20 flex-col items-center gap-1.5" title={`View ${name}'s profile`}>
                   <span className="relative transition-transform group-hover:-translate-y-0.5">
                     <Avatar name={name} />
                     <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-grass" />

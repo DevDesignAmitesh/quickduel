@@ -118,8 +118,8 @@ const ProfilePage = ({ username }: { username: string }) => {
             <Avatar name={profile.username} size="lg" />
             <div className="min-w-0">
               <h1 className="truncate font-display text-5xl leading-tight">{profile.username}</h1>
-              {email && <p className="text-sm text-ink/65">{email}</p>}
-              <p className="text-xs text-ink/55">Joined {new Date(profile.joinedAt).toLocaleDateString()}</p>
+              {email && <p className="text-sm text-ink/80">{email}</p>}
+              <p className="text-xs text-ink/75">Joined {new Date(profile.joinedAt).toLocaleDateString()}</p>
               {isMe ? (
                 <Link href="/friends" className="text-sm font-semibold underline-offset-4 hover:underline">
                   {profile.friendsCount} friends
@@ -155,7 +155,7 @@ const ProfilePage = ({ username }: { username: string }) => {
           ).map(([label, value, color]) => (
             <div key={label} className={`rounded-2xl px-2 py-4 text-center ${color}`}>
               <p className="font-display text-4xl leading-none tabular-nums">{value}</p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink/65">{label}</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-ink/80">{label}</p>
             </div>
           ))}
         </div>
@@ -177,7 +177,7 @@ const ProfilePage = ({ username }: { username: string }) => {
                     <Avatar name={opponent} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">vs {opponent}</p>
-                      <p className="text-xs text-ink/55">
+                      <p className="text-xs text-ink/75">
                         {gameModeDisplay[game.mode]?.title ?? game.mode} · {new Date(game.endedAt).toLocaleDateString()}
                       </p>
                     </div>

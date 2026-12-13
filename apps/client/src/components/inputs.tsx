@@ -20,7 +20,7 @@ export const Input = ({ value, onChange, placeholder, icon, type = "text", autoF
       big ? "h-16" : "h-12"
     } ${disabled ? "opacity-60" : ""}`}
   >
-    {icon && <span className="flex items-center text-ink/45">{icon}</span>}
+    {icon && <span className="flex items-center text-ink/70">{icon}</span>}
     <input
       autoFocus={autoFocus && !disabled}
       disabled={disabled}
@@ -30,8 +30,8 @@ export const Input = ({ value, onChange, placeholder, icon, type = "text", autoF
       onChange={onChange}
       placeholder={placeholder}
       aria-label={rest["aria-label"] ?? placeholder}
-      className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink/35 disabled:cursor-not-allowed ${
-        big ? "text-center font-mono text-2xl font-semibold" : "text-[15px]"
+      className={`min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink/55 disabled:cursor-not-allowed ${
+        big ? "text-center font-mono text-4xl" : "text-base"
       }`}
     />
   </label>

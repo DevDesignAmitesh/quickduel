@@ -20,7 +20,7 @@ export const LeftSideBar = () => {
               key={href}
               href={to}
               className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
-                active ? "bg-ink text-white shadow-soft" : "text-ink/70 hover:bg-white hover:text-ink"
+                active ? "bg-ink text-white shadow-soft" : "text-ink/80 hover:bg-white hover:text-ink"
               }`}
             >
               <Icon />

@@ -18,6 +18,15 @@
   --shadow-lift: 0 22px 50px -18px rgb(18 38 58 / 0.32);
 
   --animate-spin-slow: spin 3s linear infinite;
+
+  /* Instrument Serif runs much smaller than a sans at the same size,
+     so the small steps of the scale are bumped up to stay readable. */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 1.125rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.25rem;
+  --text-base--line-height: 1.5;
 }
 
 @theme inline {
