@@ -29,10 +29,9 @@
 }
 
 @theme inline {
-  /* One typeface everywhere: Montserrat. */
-  --font-sans: var(--font-montserrat), system-ui, sans-serif;
-  --font-display: var(--font-montserrat), system-ui, sans-serif;
-  --font-mono: var(--font-montserrat), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 @layer base {
@@ -41,11 +40,6 @@
     /* sky fading down to a hint of grass, like the hero scene */
     background: linear-gradient(180deg, #c4ecfc 0%, #e8f8fe 38%, #f7fbf4 78%, #eef8e4 100%) fixed;
     min-height: 100vh;
-  }
-  h1,
-  h2,
-  h3 {
-    font-weight: 600;
   }
   ::selection {
     @apply bg-sky text-ink;
@@ -141,8 +135,7 @@
 .hero-title {
   font-family: var(--font-display);
   font-size: min(6.8vw, 13vh);
-  font-weight: 600;
-  line-height: 1.08;
+  line-height: 0.95;
   letter-spacing: -0.02em;
   text-shadow:
     0 0 30px rgb(255 255 255 / 0.55),

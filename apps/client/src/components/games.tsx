@@ -14,13 +14,14 @@ const CardBody = ({ mode, live }: { mode: GameMode; live: boolean }) => {
   const display = gameModeDisplay[mode.name];
   return (
     <>
-      {/* Badge on its own row: a wide font can't push it into the title. */}
-      {live ? (
-        <span className="w-fit whitespace-nowrap rounded-full bg-ink px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white">Play →</span>
-      ) : (
-        <span className="w-fit whitespace-nowrap rounded-full bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-ink/80">Coming soon</span>
-      )}
-      <h3 className="mt-2 font-display text-3xl leading-none">{display.title}</h3>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="font-display text-3xl leading-none">{display.title}</h3>
+        {live ? (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">Play →</span>
+        ) : (
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink/80">Coming soon</span>
+        )}
+      </div>
       <p className="mt-auto text-sm font-medium text-ink/80">{display.subtitle}</p>
       <p className="text-xs text-ink/75 tabular-nums">
         {mode.durationS}s · {mode.players} players
@@ -53,7 +54,7 @@ export const Games = ({ gameModes, loading, error, onRetry }: GamesProps) => (
           .filter((m) => gameModeDisplay[m.name]) // skip modes this client doesn't know yet
           .sort((a, b) => Number(isLiveMode(b.name)) - Number(isLiveMode(a.name)))
           .map((mode) => {
-            const base = `flex min-h-48 flex-col gap-1 rounded-3xl border border-white/80 p-6 shadow-soft ${gameModeDisplay[mode.name].color}`;
+            const base = `flex h-44 flex-col gap-1 rounded-3xl border border-white/80 p-6 shadow-soft ${gameModeDisplay[mode.name].color}`;
             return isLiveMode(mode.name) ? (
               <Link key={mode.id} href={`/game/new/search?mode=${mode.name}`} className={`${base} lift`}>
                 <CardBody mode={mode} live />
