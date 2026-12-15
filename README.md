@@ -69,12 +69,6 @@ docker-compose.yml       local Postgres + Redis (`bun run db:up`)
 
 ![System architecture](docs/images/architecture.png)
 
-<!-- TODO: one duel, end to end (sequence diagram) -->
-![Duel lifecycle](docs/images/duel-lifecycle.png)
-
-<!-- TODO: deployment diagram -->
-![Deployment](docs/images/deployment.png)
-
 **One duel, end to end:**
 
 1. The player taps Play. The gateway runs an atomic search script, so one account can only queue once.
