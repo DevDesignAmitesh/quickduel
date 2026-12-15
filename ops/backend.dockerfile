@@ -19,7 +19,8 @@ COPY packages/db/package.json packages/db/
 COPY packages/game-core/package.json packages/game-core/
 COPY packages/redis/package.json packages/redis/
 COPY packages/validators/package.json packages/validators/
-RUN bun -e 'const f="package.json",p=await Bun.file(f).json();p.workspaces=["apps/game-server","apps/gateway-server","apps/http-backend","apps/matchmaker","apps/worker","packages/db","packages/game-core","packages/redis","packages/validators"];delete p.devDependencies;await Bun.write(f,JSON.stringify(p))' \n '  && bun install'  && bun install bun install --ignore-scripts
+RUN bun -e 'const f="package.json",p=await Bun.file(f).json();p.workspaces=["apps/game-server","apps/gateway-server","apps/http-backend","apps/matchmaker","apps/worker","packages/db","packages/game-core","packages/redis","packages/validators"];delete p.devDependencies;await Bun.write(f,JSON.stringify(p))' \
+  && bun install --ignore-scripts
 
 COPY packages/db packages/db
 COPY packages/game-core packages/game-core

@@ -1,3 +1,29 @@
+# Local development.
+#
+#   bun run db:up                               Postgres + Redis only (run the services with bun)
+#   docker compose --profile app up -d --build  the whole backend in containers
+#   docker compose --profile app down           stop everything
+#
+# The "app" profile builds ops/backend.dockerfile once and runs every backend service from it,
+# like deploy/docker-compose.yml does in production. The client runs with `bun dev` in apps/client.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: ops/backend.dockerfile
+  image: quickduel-be:local
+  profiles: ["app"]
+  environment: &env
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/games
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+  restart: unless-stopped
+  depends_on: &after-setup
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -28,6 +54,61 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # One-shot: apply migrations and seed the game modes, then exit.
+  migrate:
+    <<: *backend
+    restart: "no"
+    working_dir: /app/packages/db
+    command: ["sh", "-c", "bunx prisma migrate deploy && bun prisma/seed.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  http:
+    <<: *backend
+    working_dir: /app/apps/http-backend
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    ports:
+      - "4000:4000"
+
+  gateway:
+    <<: *backend
+    working_dir: /app/apps/gateway-server
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: gw-1
+    ports:
+      - "8080:8080"
+
+  matchmaker:
+    <<: *backend
+    working_dir: /app/apps/matchmaker
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: mm-1
+
+  game-server:
+    <<: *backend
+    working_dir: /app/apps/game-server
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: gs-1
+
+  worker:
+    <<: *backend
+    working_dir: /app/apps/worker
+    command: ["bun", "src/main.ts"]
+    environment:
+      <<: *env
+      NODE_ID: wk-1
 
 volumes:
   postgres-data:
