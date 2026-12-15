@@ -67,7 +67,6 @@ docker-compose.yml       local Postgres + Redis (`bun run db:up`)
 
 ## Architecture
 
-<!-- TODO: system architecture diagram -->
 ![System architecture](docs/images/architecture.png)
 
 <!-- TODO: one duel, end to end (sequence diagram) -->
