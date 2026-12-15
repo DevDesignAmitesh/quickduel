@@ -45,7 +45,7 @@ packages/
 ops/backend.dockerfile   one image for every backend service
 deploy/                  production compose file + .env example
 .github/workflows/       CI: test, build image, deploy to the VPS
-docker-compose.yml       local Postgres + Redis, and the full backend (profile "app")
+docker-compose.yml       local Postgres + Redis (`bun run db:up`)
 ```
 
 ## Components
@@ -133,26 +133,17 @@ Measured against production on 13 Dec 2026 with `apps/load-bot`: real bots playi
 
 ## Running locally
 
-**Prerequisites:** [Bun](https://bun.sh) 1.3.5+. For the Docker path, Docker with Compose v2.
+**Prerequisites:** [Bun](https://bun.sh) 1.3.5+. Docker with Compose v2 is optional and only runs Postgres and Redis.
 
 ```bash
 bun install
 ```
 
-### With Docker
+1. Start **Postgres 17** and **Redis 7**:
 
-The `app` profile builds `ops/backend.dockerfile` and runs Postgres, Redis, migrations + seed, and all five backend services:
+   - **With Docker:** `bun run db:up` starts both from `docker-compose.yml` (Postgres on :5432 with user/password `postgres` and db `games`, Redis on :6379). Stop them with `bun run db:down`.
+   - **Without Docker:** install and run Postgres 17 and Redis 7 yourself, create a `games` database, and point the `.env` below at them.
 
-```bash
-docker compose --profile app up -d --build   # http on :4000, gateway on :8080
-cd apps/client && bun dev                    # client on http://localhost:3000
-```
-
-The client defaults to `http://localhost:4000/api/v1` and `ws://localhost:8080`. To stop the backend: `docker compose --profile app down`. You can override `JWT_SECRET`, `CORS_ORIGINS` or `ADMIN_TOKEN` in your shell or in a root `.env`.
-
-### Without Docker
-
-1. Run **Postgres 17** and **Redis 7** yourself (or start only those two in Docker with `bun run db:up`).
 2. Create a root `.env`:
 
    ```env
@@ -187,6 +178,8 @@ The client defaults to `http://localhost:4000/api/v1` and `ws://localhost:8080`.
    bun run worker:dev
    cd apps/client && bun dev
    ```
+
+   http runs on :4000, the gateway on :8080, and the client on http://localhost:3000. The client defaults to `http://localhost:4000/api/v1` and `ws://localhost:8080`.
 
 ### Tests
 
