@@ -36,3 +36,9 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Local notes (kept on disk, not in the repo)
+learn/
+specs/
+load-test/
+.qodo/
